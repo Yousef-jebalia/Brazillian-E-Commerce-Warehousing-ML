@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.shortcuts import render
 
-from . import forecasting, services
+from . import forecasting, regression, services
 from .services import TARGETS
 from .templatetags.figures import num, pct, signed
 
@@ -174,6 +174,21 @@ def forecast(request):
         "total": sum(p["orders"] for p in points), "margin": trained["models"][key]["score"]["mae"],
         "scores": scores, "chart": chart, "alpha": trained["alpha"], "gain": 1 - best / baseline["mae"],
         "goal": baseline["mae"] * (1 - TARGETS["error_cut"]),
+    })
+
+
+def optimized_random_forest(request):
+    results = regression.optimized_forest_results()
+    figures = [
+        figure("Mean absolute error", f"{results['metrics']['mae']:.2f} days", "Target ≤3 days",
+               results["metrics"]["mae"] <= 3),
+        figure("Root mean squared error", f"{results['metrics']['rmse']:.2f} days", "Larger misses count more"),
+        figure("R²", f"{results['metrics']['r2']:.3f}", "Target ≥0.70",
+               results["metrics"]["r2"] >= 0.70),
+        figure("Test orders", num(results["test_orders"]), f"{num(results['train_orders'])} training orders"),
+    ]
+    return render(request, "dashboard/optimized_random_forest.html", {
+        "nav": "optimized_random_forest", "results": results, "figures": figures,
     })
 
 

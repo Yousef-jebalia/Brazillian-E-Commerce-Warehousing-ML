@@ -1,0 +1,32 @@
+{% extends "dashboard/base.html" %}{% load static figures %}
+{% block title %}Optimized random forest{% endblock %}
+{% block main %}
+<div class="page">
+  <h1>Optimized random forest</h1>
+  <p class="intro">Test-set delivery-time predictions from the notebook’s optimized random forest. It trains on orders through March 2018 and is evaluated on later orders from April–August 2018.</p>
+  {% include "dashboard/_figures.html" %}
+  <section class="panel">
+    <p class="note">Mean absolute error is the average size of a prediction miss; RMSE gives larger misses more weight. The negative R² means the model performs worse than predicting the test-set mean. Its MAE ({{ results.metrics.mae|floatformat:2 }} days) also trails the notebook’s simple median baseline (5.75 days), so the forest is not yet a useful replacement for that baseline.</p>
+  </section>
+  <div class="split">
+    <section class="panel">
+      <h2>Actual vs predicted delivery duration</h2>
+      <p class="note">Each dot is one test order. The dashed line marks a perfect prediction; points farther from it are larger misses.</p>
+      <div class="plot high"><canvas id="rf-all" role="img" aria-label="Scatter chart of optimized random forest predictions versus actual delivery days for all test orders"></canvas></div>
+    </section>
+    <section class="panel">
+      <h2>Orders delivered within 60 days</h2>
+      <p class="note">A zoom of the same test set, excluding the long-delay orders above 60 days.</p>
+      <div class="plot high"><canvas id="rf-zoom" role="img" aria-label="Scatter chart of optimized random forest predictions versus actual delivery days for test orders delivered within 60 days"></canvas></div>
+    </section>
+  </div>
+  <section class="panel">
+    <p class="note">Evaluation uses {{ results.test_orders|num }} test orders; training uses {{ results.train_orders|num }} earlier orders. The project targets (MAE ≤3 days and R² ≥0.70) are not met.</p>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+{{ results|json_script:"optimized-random-forest-data" }}
+<script src="{% static 'dashboard/vendor/chart.umd.js' %}"></script>
+<script src="{% static 'dashboard/charts.js' %}"></script>
+{% endblock %}

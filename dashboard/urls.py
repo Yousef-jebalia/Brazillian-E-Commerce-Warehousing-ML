@@ -9,5 +9,6 @@ urlpatterns = [
     path("categories/", views.categories, name="categories"),
     path("slow-products/", views.slow_products, name="slow"),
     path("forecast/", views.forecast, name="forecast"),
+    path("optimized-random-forest/", views.optimized_random_forest, name="optimized_random_forest"),
     path("report/", views.report, name="report"),
 ]

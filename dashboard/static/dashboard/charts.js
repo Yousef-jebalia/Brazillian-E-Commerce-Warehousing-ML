@@ -159,6 +159,45 @@
       draw("test", { type: "line", options: lineOptions("Orders per week"), data: { labels: t.labels, datasets: [
         line("Actual", t.actual, TEAL), line(t.name, t.model, AMBER), line("Last week repeated", t.baseline, GREY, { borderWidth: 1.5, borderDash: [3, 3] })] } });
     }
+    const rf = read("optimized-random-forest-data");
+    if (rf) {
+      const scatter = (id, points, maximum) => draw(id, {
+        type: "scatter",
+        data: { datasets: [
+          {
+            label: "Predictions",
+            data: points,
+            backgroundColor: "rgba(0,133,115,0.35)",
+            borderColor: TEAL,
+            pointRadius: 2,
+            pointHoverRadius: 4,
+          },
+          {
+            label: "Perfect prediction",
+            data: [{ x: 0, y: 0 }, { x: maximum, y: maximum }],
+            showLine: true,
+            borderColor: AMBER,
+            borderDash: [6, 4],
+            borderWidth: 2,
+            pointRadius: 0,
+          },
+        ] },
+        options: {
+          interaction: { mode: "nearest", intersect: true },
+          plugins: {
+            tooltip: { callbacks: { label: (c) => c.datasetIndex === 0
+              ? ` Actual: ${c.parsed.x.toFixed(1)} days · Predicted: ${c.parsed.y.toFixed(1)} days`
+              : " Perfect prediction" } },
+          },
+          scales: {
+            x: { type: "linear", min: 0, max: maximum, grid, border, title: { display: true, text: "Actual delivery duration (days)" } },
+            y: { min: 0, max: maximum, grid, border, title: { display: true, text: "Predicted delivery duration (days)" } },
+          },
+        },
+      });
+      scatter("rf-all", rf.points, rf.max_days);
+      scatter("rf-zoom", rf.points.filter((point) => point.x <= 60), 60);
+    }
   };
   if (window.Chart) (document.fonts ? document.fonts.ready : Promise.resolve()).then(start);
 

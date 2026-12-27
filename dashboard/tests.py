@@ -99,8 +99,26 @@ class NotebookModels(SimpleTestCase):
 
 class Pages(SimpleTestCase):
     def test_pages_load(self):
-        for url in ["/", "/demand/", "/delivery/", "/categories/", "/slow-products/", "/forecast/", "/report/"]:
+        for url in [
+            "/", "/demand/", "/delivery/", "/categories/", "/slow-products/", "/forecast/",
+            "/optimized-random-forest/", "/report/",
+        ]:
             self.assertEqual(self.client.get(url).status_code, 200, url)
+
+    def test_optimized_random_forest_page_shows_only_its_two_test_charts(self):
+        response = self.client.get("/optimized-random-forest/")
+        self.assertContains(response, 'id="rf-all"')
+        self.assertContains(response, 'id="rf-zoom"')
+        self.assertContains(response, "Mean absolute error")
+        self.assertContains(response, "6.47 days")
+        self.assertContains(response, "8.07 days")
+        self.assertContains(response, "-0.215")
+        self.assertContains(response, "5.75 days")
+        self.assertNotContains(response, "Weekly order forecast")
+        results = response.context["results"]
+        self.assertEqual(results["metrics"], {"mae": 6.465, "rmse": 8.071, "r2": -0.215})
+        self.assertEqual(len(results["points"]), 14993)
+        self.assertEqual(sum(point["x"] <= 60 for point in results["points"]), 14975)
 
     def test_every_filter_value_loads(self):
         for category in services.categories():
