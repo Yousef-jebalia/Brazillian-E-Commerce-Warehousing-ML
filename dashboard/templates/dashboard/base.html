@@ -14,6 +14,7 @@
   <a class="wordmark" href="{% url 'home' %}">Olist <span>stock planning</span></a>
   <nav aria-label="Main">
     <a href="{% url 'demand' %}"{% if nav == 'demand' %} aria-current="page"{% endif %}>Demand</a>
+    <a href="{% url 'delivery' %}"{% if nav == 'delivery' %} aria-current="page"{% endif %}>Delivery delay</a>
     <a href="{% url 'categories' %}"{% if nav == 'categories' %} aria-current="page"{% endif %}>Categories and states</a>
     <a href="{% url 'slow' %}"{% if nav == 'slow' %} aria-current="page"{% endif %}>Slow products</a>
     <a href="{% url 'forecast' %}"{% if nav == 'forecast' %} aria-current="page"{% endif %}>Order forecast</a>

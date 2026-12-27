@@ -64,6 +64,24 @@ def demand(request):
     })
 
 
+def delivery(request):
+    filters = services.clean_filters(request.GET)
+    page = services.delivery_page(filters)
+    figures = [
+        figure("Late Rate", pct(page["late_share"], 2), f"Target {pct(TARGETS['late_rate'], 0)} or less",
+               page["late_share"] <= TARGETS["late_rate"]),
+        figure("On Time Rate", pct(page["on_time_share"], 2), f"Target {pct(1 - TARGETS['late_rate'], 0)} or more",
+               page["on_time_share"] >= 1 - TARGETS["late_rate"]),
+        figure("Avg Delivery days", f"{page['avg_days']:.2f} days", "Purchase to customer"),
+        figure("Avg Delivery Gap", f"{page['avg_gap']:+.2f} days", "Actual minus estimated days",
+               page["avg_gap"] <= 0),
+    ] if page else []
+    return render(request, "dashboard/delivery.html", {
+        "nav": "delivery", "page": page, "figures": figures, "late_target": TARGETS["late_rate"],
+        **filter_context(filters, "year", "quarter", "month", "category", "state"),
+    })
+
+
 def bias_note(bias):
     if bias is None:
         return "Needs two months of data"

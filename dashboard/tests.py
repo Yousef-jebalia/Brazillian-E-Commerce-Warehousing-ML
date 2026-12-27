@@ -1,5 +1,8 @@
 """Expected values come from the Power BI model and the objective 4 notebook."""
 
+from unittest.mock import patch
+
+import pandas as pd
 from django.test import SimpleTestCase
 
 from . import forecasting, services
@@ -48,6 +51,36 @@ class PowerBIFigures(SimpleTestCase):
         self.assertAlmostEqual(page["slow_share"], 0.796304, places=5)
         self.assertAlmostEqual(page["single_share"], 0.600785, places=5)
 
+    def test_delivery_kpis_use_aggregated_csv_totals(self):
+        rows = pd.DataFrame([
+            {"month": "2017-01", "state": "SP", "orders": 2, "days_total": 20, "gap_total": -4, "late_orders": 0},
+            {"month": "2017-01", "state": "RJ", "orders": 3, "days_total": 48, "gap_total": 9, "late_orders": 2},
+        ])
+        with patch.object(services, "delivery", return_value=rows):
+            page = services.delivery_page(filters())
+
+        self.assertEqual(page["orders"], 5)
+        self.assertAlmostEqual(page["avg_days"], 13.6)
+        self.assertAlmostEqual(page["avg_estimate"], 12.6)
+        self.assertAlmostEqual(page["avg_gap"], 1.0)
+        self.assertAlmostEqual(page["late_share"], 0.4)
+        self.assertAlmostEqual(page["on_time_share"], 0.6)
+
+    def test_delivery_category_filter_uses_distinct_category_orders(self):
+        category = services.categories()[0]
+        rows = pd.DataFrame([
+            {
+                "month": "2017-01", "state": "SP", "category": category, "distance_band": "0-100 km",
+                "orders": 2, "days_total": 20, "gap_total": -4, "late_orders": 0,
+            },
+        ])
+        with patch.object(services, "delivery_by_category", return_value=rows):
+            page = services.delivery_page(filters(category=category))
+
+        self.assertEqual(page["orders"], 2)
+        self.assertAlmostEqual(page["avg_days"], 10.0)
+        self.assertAlmostEqual(page["avg_estimate"], 12.0)
+
 
 class NotebookModels(SimpleTestCase):
     def test_scores(self):
@@ -66,20 +99,52 @@ class NotebookModels(SimpleTestCase):
 
 class Pages(SimpleTestCase):
     def test_pages_load(self):
-        for url in ["/", "/demand/", "/categories/", "/slow-products/", "/forecast/", "/report/"]:
+        for url in ["/", "/demand/", "/delivery/", "/categories/", "/slow-products/", "/forecast/", "/report/"]:
             self.assertEqual(self.client.get(url).status_code, 200, url)
 
     def test_every_filter_value_loads(self):
         for category in services.categories():
             for url in ["/demand/", "/categories/", "/slow-products/"]:
                 self.assertEqual(self.client.get(url, {"category": category}).status_code, 200, (url, category))
+            self.assertEqual(self.client.get("/delivery/", {"category": category}).status_code, 200, category)
         for state in services.state_names():
             for url in ["/demand/", "/categories/"]:
                 self.assertEqual(self.client.get(url, {"state": state}).status_code, 200, (url, state))
+            self.assertEqual(self.client.get("/delivery/", {"state": state}).status_code, 200, state)
         for year in ["", "2017", "2018"]:
             for month in range(1, 13):
                 for url in ["/demand/", "/categories/"]:
                     self.assertEqual(self.client.get(url, {"year": year, "month": month}).status_code, 200)
+        for month in range(1, 13):
+            self.assertEqual(self.client.get("/delivery/", {"month": month}).status_code, 200, month)
+
+    def test_delivery_page_shows_empty_state_without_data(self):
+        with patch.object(services, "delivery", return_value=pd.DataFrame()):
+            self.assertContains(self.client.get("/delivery/"), "No orders match these filters")
+
+    def test_delivery_page_renders_aggregated_kpis_and_charts(self):
+        rows = pd.DataFrame([
+            {"month": "2017-01", "state": "SP", "orders": 2, "days_total": 20, "gap_total": -4, "late_orders": 0},
+            {"month": "2017-01", "state": "RJ", "orders": 3, "days_total": 48, "gap_total": 9, "late_orders": 2},
+        ])
+        distance_rows = pd.DataFrame([
+            {"month": "2017-01", "state": "SP", "distance_band": "0-100 km", "orders": 2, "days_total": 20, "late_orders": 0},
+            {"month": "2017-01", "state": "RJ", "distance_band": "100-500 km", "orders": 3, "days_total": 48, "late_orders": 2},
+        ])
+        with patch.object(services, "delivery", return_value=rows), patch.object(
+            services, "delivery_distance", return_value=distance_rows
+        ):
+            response = self.client.get("/delivery/")
+
+        self.assertContains(response, "Late Rate")
+        self.assertContains(response, "40.00%")
+        self.assertContains(response, "On Time Rate")
+        self.assertContains(response, "60.00%")
+        self.assertContains(response, "13.60 days")
+        self.assertContains(response, "+1.00 days")
+        self.assertContains(response, "delivery-line")
+        self.assertContains(response, "delivery-states")
+        self.assertContains(response, "delivery-distance")
 
     def test_report_page_keeps_the_sign_in_window_connected(self):
         self.assertEqual(self.client.get("/report/")["Cross-Origin-Opener-Policy"], "unsafe-none")

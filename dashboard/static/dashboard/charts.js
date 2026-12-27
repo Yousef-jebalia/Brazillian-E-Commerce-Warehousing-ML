@@ -68,6 +68,59 @@
       $("line-table").append(head, body);
       bars("change", page.change, (v) => (v > 0 ? "+" : v < 0 ? "\u2212" : "") + fmt(Math.abs(v)), page.change.values.map((v) => (v < 0 ? "#c2452d" : TEAL)));
     }
+    const delivery = read("delivery-data");
+    if (delivery) {
+      draw("delivery-line", {
+        type: "bar",
+        data: { labels: delivery.line.labels, datasets: [
+          { type: "bar", label: "Avg Delivery Days", data: delivery.line.actual, backgroundColor: TEAL, borderRadius: 3, yAxisID: "y" },
+          { type: "line", label: "Late Rate %", data: delivery.line.late_share, borderColor: AMBER, backgroundColor: AMBER, borderWidth: 2.5, tension: 0, yAxisID: "y1" },
+          line("Order Count", delivery.line.orders, GREY, { borderDash: [5, 4], yAxisID: "y2" }),
+        ] },
+        options: {
+          interaction: { mode: "index", intersect: false },
+          plugins: { tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${c.dataset.label === "Late Rate %" ? (c.parsed.y * 100).toFixed(2) + "%" : c.dataset.label === "Order Count" ? fmt(c.parsed.y) : c.parsed.y.toFixed(1) + " days"}` } } },
+          scales: {
+            x: { grid: { display: false }, border: { color: "#a9b8b3" }, ticks: { maxRotation: 0, autoSkipPadding: 18 } },
+            y: { beginAtZero: true, grid, border, title: { display: true, text: "Average delivery days" } },
+            y1: { beginAtZero: true, max: 0.2, position: "right", grid: { drawOnChartArea: false }, border, title: { display: true, text: "Late rate" }, ticks: { callback: (v) => `${(v * 100).toFixed(0)}%` } },
+            y2: { display: false, beginAtZero: true, position: "right", grid: { drawOnChartArea: false }, border },
+          },
+        },
+      });
+      draw("delivery-states", {
+        type: "bar",
+        data: { labels: delivery.states.labels, datasets: [
+          { label: "Avg Estimated Days", data: delivery.states.estimate, backgroundColor: AMBER, borderRadius: 3, maxBarThickness: 18 },
+          { label: "Avg Delivery Days", data: delivery.states.actual, backgroundColor: TEAL, borderRadius: 3, maxBarThickness: 18 },
+        ] },
+        options: {
+          indexAxis: "y",
+          interaction: { mode: "index", intersect: false },
+          plugins: { tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${c.parsed.x.toFixed(1)} days` } } },
+          scales: {
+            x: { beginAtZero: true, grid, border, title: { display: true, text: "Days" } },
+            y: { grid: { display: false }, border, ticks: { color: INK, autoSkip: false } },
+          },
+        },
+      });
+      draw("delivery-distance", {
+        type: "bar",
+        data: { labels: delivery.distance.labels, datasets: [
+          { type: "bar", label: "Avg Delivery Days", data: delivery.distance.days, backgroundColor: TEAL, borderRadius: 3, yAxisID: "y" },
+          { type: "line", label: "Late Rate %", data: delivery.distance.late_share, borderColor: AMBER, backgroundColor: AMBER, borderWidth: 2.5, tension: 0, yAxisID: "y1" },
+        ] },
+        options: {
+          interaction: { mode: "index", intersect: false },
+          plugins: { tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${c.dataset.label === "Late Rate %" ? (c.parsed.y * 100).toFixed(2) + "%" : c.parsed.y.toFixed(1) + " days"}` } } },
+          scales: {
+            x: { grid: { display: false }, border: { color: "#a9b8b3" } },
+            y: { beginAtZero: true, grid, border, title: { display: true, text: "Average delivery days" } },
+            y1: { beginAtZero: true, max: 0.2, position: "right", grid: { drawOnChartArea: false }, border, title: { display: true, text: "Late rate" }, ticks: { callback: (v) => `${(v * 100).toFixed(0)}%` } },
+          },
+        },
+      });
+    }
     if (read("bars-data")) bars("bars", read("bars-data"), (v) => v.toFixed(1) + "%");
     const multi = read("lines-data");
     if (multi) draw("lines", { type: "line", options: lineOptions("Units"), data: { labels: multi.labels, datasets: multi.series.map((s, i) => line(s.name, s.values, SERIES[i])) } });

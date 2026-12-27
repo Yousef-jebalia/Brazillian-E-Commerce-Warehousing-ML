@@ -15,6 +15,7 @@ TARGETS = {
     "slow_active": 0.55,
     "slow_catalog": 0.75,
     "active_growth": 0.10,
+    "late_rate": 0.05,
 }
 BASELINE_MONTHS = [f"2018-0{m}" for m in range(3, 9)]
 LABEL_FIXES = {
@@ -44,6 +45,32 @@ def demand():
 @lru_cache
 def rotation():
     return pd.read_csv(settings.DATA_DIR / "rotation.csv", keep_default_na=False)
+
+
+@lru_cache
+def delivery():
+    path = settings.DATA_DIR / "delivery.csv"
+    if not path.is_file():
+        return pd.DataFrame(columns=["month", "state", "orders", "days_total", "gap_total", "late_orders"])
+    return pd.read_csv(path, keep_default_na=False)
+
+
+@lru_cache
+def delivery_distance():
+    path = settings.DATA_DIR / "delivery_distance.csv"
+    if not path.is_file():
+        return pd.DataFrame(columns=["month", "state", "distance_band", "orders", "days_total", "late_orders"])
+    return pd.read_csv(path, keep_default_na=False)
+
+
+@lru_cache
+def delivery_by_category():
+    path = settings.DATA_DIR / "delivery_by_category.csv"
+    if not path.is_file():
+        return pd.DataFrame(columns=[
+            "month", "state", "category", "distance_band", "orders", "days_total", "gap_total", "late_orders",
+        ])
+    return pd.read_csv(path, keep_default_na=False)
 
 
 @lru_cache
@@ -217,6 +244,83 @@ def demand_page(f):
              "cells": [{"units": int(v), "shade": round((v / peak) ** 0.5, 3)} for v in row]}
             for c, row in table.iterrows()
         ],
+    }
+
+
+def delivery_page(f):
+    df = delivery_by_category() if f["category"] else delivery()
+    if df.empty:
+        return None
+
+    selection = selected_months(f)
+    current = narrow(df[df["month"].isin(selection)], f, "state", "category")
+    if current.empty:
+        return None
+
+    totals = current[["orders", "days_total", "gap_total", "late_orders"]].sum()
+    orders = int(totals["orders"])
+    if orders <= 0:
+        return None
+
+    avg_days = totals["days_total"] / orders
+    avg_gap = totals["gap_total"] / orders
+    avg_estimate = (totals["days_total"] - totals["gap_total"]) / orders
+    late_share = share(totals["late_orders"], orders)
+
+    monthly = current.groupby("month")[["orders", "days_total", "gap_total", "late_orders"]].sum().reindex(selection)
+    actual = monthly["days_total"] / monthly["orders"].replace(0, np.nan)
+    monthly_late_share = monthly["late_orders"] / monthly["orders"].replace(0, np.nan)
+    states = current.groupby("state")[["orders", "days_total", "gap_total"]].sum()
+    states = states[states["orders"] > 0]
+    states["avg_days"] = states["days_total"] / states["orders"]
+    states["avg_estimate"] = (states["days_total"] - states["gap_total"]) / states["orders"]
+    states = states.sort_values("avg_days", ascending=False)
+
+    if f["category"]:
+        distances = current[current["distance_band"] != "Unknown"]
+        distances = distances.groupby("distance_band")[["orders", "days_total", "late_orders"]].sum()
+    else:
+        distances = delivery_distance()
+        distances = distances[distances["month"].isin(selection)]
+        distances = narrow(distances, f, "state")
+        distances = distances[distances["distance_band"] != "Unknown"]
+        distances = distances.groupby("distance_band")[["orders", "days_total", "late_orders"]].sum()
+    distances = distances.reindex(["1000+ km", "500-1000 km", "100-500 km", "0-100 km"])
+    distance_days = distances["days_total"] / distances["orders"].replace(0, np.nan)
+    distance_late_share = distances["late_orders"] / distances["orders"].replace(0, np.nan)
+
+    def chart_values(values):
+        return [None if pd.isna(value) else round(float(value), 1) for value in values]
+
+    def rate_values(values):
+        return [None if pd.isna(value) else round(float(value), 4) for value in values]
+
+    scale = 0.15
+    return {
+        "orders": orders,
+        "avg_days": float(avg_days),
+        "avg_estimate": float(avg_estimate),
+        "avg_gap": float(avg_gap),
+        "late_share": late_share,
+        "on_time_share": 1 - late_share,
+        "late_bar_width": round(min(100, late_share / scale * 100), 1),
+        "late_target_width": round(TARGETS["late_rate"] / scale * 100, 1),
+        "line": {
+            "labels": [month_label(month) for month in selection],
+            "actual": chart_values(actual),
+            "late_share": rate_values(monthly_late_share),
+            "orders": [None if pd.isna(value) else int(value) for value in monthly["orders"]],
+        },
+        "states": {
+            "labels": [state_names().get(code, code) for code in states.index],
+            "actual": chart_values(states["avg_days"]),
+            "estimate": chart_values(states["avg_estimate"]),
+        },
+        "distance": {
+            "labels": list(distances.index),
+            "days": chart_values(distance_days),
+            "late_share": rate_values(distance_late_share),
+        },
     }
 
 
