@@ -1,0 +1,32 @@
+{% extends "dashboard/base.html" %}{% load static figures %}
+{% block title %}Overview{% endblock %}
+{% block main %}
+<section class="stage" aria-labelledby="stage-title">
+  <div class="stage-text">
+    <h1 id="stage-title">Plan stock around real demand</h1>
+    <p>Each state rises with the units its customers ordered that month. Drag the map to turn it.</p>
+  </div>
+  <div class="map3d" id="map3d"><p class="map-fallback" hidden>Your browser cannot draw the 3D map. The <a href="{% url 'categories' %}">categories and states page</a> has a flat version.</p></div>
+  <div class="map-tip" id="map-tip" hidden></div>
+  <div class="scrub">
+    <button type="button" id="play" aria-label="Play the months">Play</button>
+    <input type="range" id="month" min="0" max="{{ timeline.months|length|add:'-1' }}" value="{{ timeline.months|length|add:'-1' }}" aria-label="Month">
+    <output id="readout"><b></b><span></span></output>
+  </div>
+</section>
+
+<section class="findings">
+  <h2>Findings for objective 4</h2>
+  <ul>
+    <li><a href="{% url 'demand' %}"><b>{{ accuracy.baseline|pct }}</b><span><strong>Monthly forecast error.</strong> Repeating last month's units misses by {{ accuracy.baseline|pct }} across categories. The objective sets {{ accuracy.target|pct }}.</span></a></li>
+    <li><a href="{% url 'categories' %}"><b>{{ demand.categories_80 }} of {{ demand.category_count }}</b><span><strong>Categories to stock first.</strong> These {{ demand.categories_80 }} make 80% of demand. {{ demand.top_state }} buys {{ demand.top_state_share|pct:0 }} of all units.</span></a></li>
+    <li><a href="{% url 'slow' %}"><b>{{ slow.slow_share|pct:0 }}</b><span><strong>Slow products.</strong> {{ slow.slow|num }} of {{ slow.products|num }} products sold one unit or none between March and August 2018.</span></a></li>
+    <li><a href="{% url 'forecast' %}"><b>{{ ridge.mae|num }}</b><span><strong>Orders of error per week.</strong> The ridge model forecasts weekly orders four weeks ahead. Repeating last week misses by {{ baseline.mae|num }}.</span></a></li>
+  </ul>
+</section>
+{% endblock %}
+{% block scripts %}
+{{ timeline|json_script:"timeline" }}
+<script type="importmap">{"imports": {"three": "{% static 'dashboard/vendor/three.module.min.js' %}", "orbit": "{% static 'dashboard/vendor/OrbitControls.js' %}"}}</script>
+<script type="module" src="{% static 'dashboard/map3d.js' %}"></script>
+{% endblock %}

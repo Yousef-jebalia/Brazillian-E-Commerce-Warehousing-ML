@@ -1,0 +1,38 @@
+{% extends "dashboard/base.html" %}{% load static figures %}
+{% block title %}Demand{% endblock %}
+{% block main %}
+<div class="page">
+  <h1>Demand against forecast</h1>
+  <p class="intro">The forecast for each month repeats the units of the month before. A better model has to beat it.</p>
+  {% include "dashboard/_filters.html" %}
+  {% if page %}
+  {% include "dashboard/_figures.html" %}
+  <section class="panel">
+    <h2>Units ordered per month</h2>
+    <div class="plot tall"><canvas id="line" role="img" aria-label="Line chart of monthly units, the naive forecast and the three-month average"></canvas></div>
+    {% include "dashboard/_table_line.html" %}
+  </section>
+  <div class="split">
+    <section class="panel">
+      <h2>Forecast error against the objective</h2>
+      {% if page.baseline is not None %}
+      <div class="bullet" role="img" aria-label="Error {{ page.baseline|pct }}, target {{ page.target|pct }}">
+        <div class="track"><i style="width:{% widthratio page.baseline 0.4 100 %}%"></i><u style="left:{% widthratio page.target 0.4 100 %}%"></u></div>
+        <p><b>{{ page.baseline|pct }}</b> error today <span>Target {{ page.target|pct }}</span></p>
+      </div>
+      <p class="note">We measure this from March to August 2018: the units missed in each category and month, divided by the units ordered. The objective asks for a 15% cut in six months. The period filters do not change it.</p>
+      {% else %}<p class="note">These filters leave no orders between March and August 2018.</p>{% endif %}
+    </section>
+    <section class="panel">
+      <h2>Largest changes, January to August, 2018 against 2017</h2>
+      <div class="plot mid"><canvas id="change" role="img" aria-label="Bar chart of the change in units per category"></canvas></div>
+    </section>
+  </div>
+  {% else %}{% include "dashboard/_empty.html" %}{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% if page %}{{ page|json_script:"page-data" }}{% endif %}
+<script src="{% static 'dashboard/vendor/chart.umd.js' %}"></script>
+<script src="{% static 'dashboard/charts.js' %}"></script>
+{% endblock %}
