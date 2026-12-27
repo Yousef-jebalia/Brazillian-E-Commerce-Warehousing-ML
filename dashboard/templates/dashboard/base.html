@@ -1,0 +1,30 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} | Olist stock planning</title>
+<link rel="icon" href="{% static 'dashboard/icon.svg' %}" type="image/svg+xml">
+<link rel="preload" href="{% static 'dashboard/vendor/archivo.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{% static 'dashboard/site.css' %}">
+</head>
+<body class="{{ nav }}">
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <a class="wordmark" href="{% url 'home' %}">Olist <span>stock planning</span></a>
+  <nav aria-label="Main">
+    <a href="{% url 'demand' %}"{% if nav == 'demand' %} aria-current="page"{% endif %}>Demand</a>
+    <a href="{% url 'categories' %}"{% if nav == 'categories' %} aria-current="page"{% endif %}>Categories and states</a>
+    <a href="{% url 'slow' %}"{% if nav == 'slow' %} aria-current="page"{% endif %}>Slow products</a>
+    <a href="{% url 'forecast' %}"{% if nav == 'forecast' %} aria-current="page"{% endif %}>Order forecast</a>
+    <a href="{% url 'report' %}"{% if nav == 'report' %} aria-current="page"{% endif %}>Power BI</a>
+  </nav>
+</header>
+<main id="main">{% block main %}{% endblock %}</main>
+<footer>
+  <p>Data: Olist Brazilian e-commerce dataset, January 2017 to August 2018, loaded through the TokenmafiaDW warehouse.</p>
+  <p>Olist publishes no stock levels, so these pages use units ordered to plan stock.</p>
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

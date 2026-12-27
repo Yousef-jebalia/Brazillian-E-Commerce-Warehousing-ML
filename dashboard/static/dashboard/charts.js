@@ -1,0 +1,138 @@
+(() => {
+  document.documentElement.classList.add("js");
+  const $ = (id) => document.getElementById(id);
+  const read = (id) => ($(id) ? JSON.parse($(id).textContent) : null);
+  const TEAL = "#008573", AMBER = "#d07a00", GREY = "#84948f", INK = "#10201d", PAPER = "#f4f7f5";
+  const SERIES = [TEAL, AMBER, "#3d6cc4", "#c2452d", "#8a5aa8"];
+  const fmt = (n) => (n == null ? "n/a" : Math.round(n).toLocaleString("en-US"));
+
+  for (const form of document.querySelectorAll("[data-autosubmit]"))
+    form.addEventListener("change", (e) => e.target.matches("select") && form.requestSubmit());
+  for (const form of document.querySelectorAll("form"))
+    form.addEventListener("formdata", (e) => {
+      for (const [k, v] of [...e.formData]) if (v === "") e.formData.delete(k);
+    });
+
+  if (window.Chart) {
+    Object.assign(Chart.defaults, { color: "#52625d", maintainAspectRatio: false, animation: false });
+    Object.assign(Chart.defaults.font, { family: "Archivo, 'Segoe UI', sans-serif", size: 13 });
+    Object.assign(Chart.defaults.plugins.tooltip, { backgroundColor: INK, cornerRadius: 3, padding: 10, boxPadding: 5 });
+    Object.assign(Chart.defaults.plugins.legend, { align: "start" });
+    Object.assign(Chart.defaults.plugins.legend.labels, { boxWidth: 22, boxHeight: 0, color: INK, padding: 18 });
+  }
+  const draw = (id, config) => $(id) && new Chart($(id), config);
+  const line = (label, data, color, extra = {}) => ({
+    label, data, borderColor: color, backgroundColor: color, borderWidth: 2.5, tension: 0,
+    pointRadius: data.length < 3 ? 5 : 0, pointHoverRadius: 5, pointHoverBorderColor: PAPER, pointHoverBorderWidth: 2, ...extra,
+  });
+  const grid = { color: "#dbe3e0", drawTicks: false }, border = { display: false };
+  const lineOptions = (title, more = {}) => ({
+    interaction: { mode: "index", intersect: false },
+    layout: { padding: { right: 8 } },
+    plugins: { tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${fmt(c.parsed.y)}` } }, ...more },
+    scales: {
+      x: { grid: { display: false }, border: { color: "#a9b8b3" }, ticks: { maxRotation: 0, autoSkipPadding: 18 } },
+      y: { beginAtZero: true, grid, border, title: { display: true, text: title }, ticks: { callback: fmt, maxTicksLimit: 6 } },
+    },
+  });
+  const bars = (id, d, unit, color) => draw(id, {
+    type: "bar",
+    data: { labels: d.labels, datasets: [{ data: d.values, backgroundColor: color || TEAL, borderRadius: 3, maxBarThickness: 18 }] },
+    options: {
+      indexAxis: "y", layout: { padding: { right: 52 } },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${unit(c.parsed.x)}` } } },
+      scales: { x: { display: false, beginAtZero: true }, y: { grid: { display: false }, border, ticks: { color: INK, autoSkip: false } } },
+    },
+    plugins: [{
+      id: "ends",
+      afterDatasetsDraw({ ctx, scales }, _, opts) {
+        ctx.save(); ctx.fillStyle = INK; ctx.font = "13px Archivo, sans-serif"; ctx.textBaseline = "middle";
+        d.values.forEach((v, i) => ctx.fillText(unit(v), Math.max(scales.x.getPixelForValue(v), scales.x.getPixelForValue(0)) + 7, scales.y.getPixelForValue(i)));
+        ctx.restore();
+      },
+    }],
+  });
+
+  const start = () => {
+    const page = read("page-data");
+    if (page) {
+      const l = page.line;
+      draw("line", { type: "line", options: lineOptions("Units"), data: { labels: l.labels, datasets: [
+        line("Units ordered", l.actual, TEAL), line("Forecast: last month", l.naive, AMBER, { borderDash: [6, 4] }),
+        line("Forecast: three-month average", l.average, GREY, { borderWidth: 1.5 })] } });
+      const cell = (tag, t) => Object.assign(document.createElement(tag), { textContent: t });
+      const row = (tag, items) => { const r = document.createElement("tr"); items.forEach((t, i) => r.append(cell(i ? tag : "th", t))); return r; };
+      const head = document.createElement("thead"), body = document.createElement("tbody");
+      head.append(row("th", ["Month", "Units ordered", "Last month", "Three-month average"]));
+      l.labels.forEach((m, i) => body.append(row("td", [m, fmt(l.actual[i]), fmt(l.naive[i]), fmt(l.average[i])])));
+      $("line-table").append(head, body);
+      bars("change", page.change, (v) => (v > 0 ? "+" : v < 0 ? "\u2212" : "") + fmt(Math.abs(v)), page.change.values.map((v) => (v < 0 ? "#c2452d" : TEAL)));
+    }
+    if (read("bars-data")) bars("bars", read("bars-data"), (v) => v.toFixed(1) + "%");
+    const multi = read("lines-data");
+    if (multi) draw("lines", { type: "line", options: lineOptions("Units"), data: { labels: multi.labels, datasets: multi.series.map((s, i) => line(s.name, s.values, SERIES[i])) } });
+
+    const dots = read("scatter-data");
+    if (dots) draw("scatter", {
+      type: "bubble",
+      data: { datasets: [{ data: dots.map((p) => ({ ...p, r: 3.5 + Math.sqrt(p.products) / 3.4 })), backgroundColor: "#00857399", borderColor: PAPER, borderWidth: 1.5, hoverRadius: 2 }] },
+      options: {
+        layout: { padding: { right: 16, top: 10 } },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ({ raw: p }) => [p.label, `${fmt(p.products)} products, ${fmt(p.x)} units`, `${p.y.toFixed(1)}% of active products sold one unit`] } } },
+        scales: {
+          x: { type: "logarithmic", grid, border, title: { display: true, text: "Units sold in six months (log scale)" }, ticks: { callback: (v) => ([1, 10, 100, 1000, 10000].includes(v) ? fmt(v) : null) } },
+          y: { grid, border, min: 0, max: 100, title: { display: true, text: "Active products that sold one unit" }, ticks: { callback: (v) => v + "%", maxTicksLimit: 6 } },
+        },
+      },
+    });
+
+    const f = read("forecast-data");
+    if (f) {
+      const pad = (n) => Array(n).fill(null), h = f.history, join = h.values.at(-1);
+      const tail = (k) => [...pad(h.values.length - 1), join, ...f.forecast.map((p) => p[k])];
+      draw("outlook", {
+        type: "line",
+        data: { labels: [...h.labels, ...f.forecast.map((p) => p.week)], datasets: [
+          line("Orders so far", [...h.values, ...pad(f.forecast.length)], TEAL),
+          line("Forecast", tail("orders"), AMBER, { borderDash: [6, 4], pointRadius: (c) => (c.dataIndex >= h.values.length ? 4 : 0) }),
+          line("High", tail("high"), "transparent", { backgroundColor: "#d07a0026", fill: "+1", pointHoverRadius: 0 }),
+          line("Low", tail("low"), "transparent", { pointHoverRadius: 0 })] },
+        options: lineOptions("Orders per week", {
+          legend: { align: "start", labels: { filter: (i) => i.datasetIndex < 2, boxWidth: 22, boxHeight: 0, color: INK, padding: 18 } },
+          tooltip: { filter: (i) => i.parsed.y != null && (i.dataIndex >= h.values.length || !i.datasetIndex), callbacks: { label: (c) => ` ${c.dataset.label}: ${fmt(c.parsed.y)}` } },
+        }),
+      });
+      const t = f.test;
+      draw("test", { type: "line", options: lineOptions("Orders per week"), data: { labels: t.labels, datasets: [
+        line("Actual", t.actual, TEAL), line(t.name, t.model, AMBER), line("Last week repeated", t.baseline, GREY, { borderWidth: 1.5, borderDash: [3, 3] })] } });
+    }
+  };
+  if (window.Chart) (document.fonts ? document.fonts.ready : Promise.resolve()).then(start);
+
+  const more = $("more");
+  if (more) more.addEventListener("click", () => { document.querySelectorAll(".heat .extra").forEach((r) => (r.hidden = false)); more.remove(); });
+
+  const tip = $("tip");
+  if (tip) document.querySelectorAll("[data-tip]").forEach((el) => {
+    el.addEventListener("pointermove", (e) => { tip.textContent = el.dataset.tip; tip.hidden = false; tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = e.clientY + 16 + "px"; });
+    el.addEventListener("pointerleave", () => (tip.hidden = true));
+  });
+
+  document.querySelectorAll("[data-sortable]").forEach((table) => {
+    const heads = [...table.tHead.rows[0].cells];
+    heads.forEach((th, i) => th.querySelector("button").addEventListener("click", () => {
+      const down = th.getAttribute("aria-sort") !== "descending" && !(i === 0 && !th.hasAttribute("aria-sort"));
+      heads.forEach((h) => h.removeAttribute("aria-sort")); th.setAttribute("aria-sort", down ? "descending" : "ascending");
+      const value = (r) => (i ? Number(r.cells[i].dataset.v) || 0 : r.cells[0].textContent);
+      const rows = [...table.tBodies[0].rows].sort((a, b) => (i ? value(a) - value(b) : value(a).localeCompare(value(b))));
+      table.tBodies[0].append(...(down ? rows.reverse() : rows));
+    }));
+  });
+
+  const frame = $("report");
+  if ($("reload")) $("reload").addEventListener("click", () => (frame.src = frame.src));
+  document.querySelectorAll("[data-page]").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll("[data-page]").forEach((o) => o.setAttribute("aria-pressed", o === b));
+    frame.src = `${frame.dataset.src}&pageName=${b.dataset.page}`;
+  }));
+})();

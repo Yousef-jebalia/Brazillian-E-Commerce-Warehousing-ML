@@ -1,0 +1,12 @@
+<form class="filters" method="get" data-autosubmit>
+  {% for f in filters %}
+  <label>{{ f.label }}
+    <select name="{{ f.key }}">
+      <option value="">{{ f.all }}</option>
+      {% for value, text in f.options %}<option value="{{ value }}"{% if value == f.value %} selected{% endif %}>{{ text }}</option>{% endfor %}
+    </select>
+  </label>
+  {% endfor %}
+  <button type="submit" class="apply">Apply</button>
+  {% if filtered %}<a class="reset" href="{{ request.path }}">Clear filters</a>{% endif %}
+</form>
