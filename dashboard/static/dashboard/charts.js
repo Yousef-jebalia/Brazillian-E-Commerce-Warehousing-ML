@@ -160,8 +160,9 @@
         line("Actual", t.actual, TEAL), line(t.name, t.model, AMBER), line("Last week repeated", t.baseline, GREY, { borderWidth: 1.5, borderDash: [3, 3] })] } });
     }
     const rf = read("optimized-random-forest-data");
+    const rfScenario = read("rf-scenario-data");
     if (rf) {
-      const scatter = (id, points, maximum) => draw(id, {
+      const scatter = (id, points, maximum, scenario) => draw(id, {
         type: "scatter",
         data: { datasets: [
           {
@@ -182,6 +183,29 @@
             pointRadius: 0,
           },
         ] },
+        plugins: scenario ? [{
+          id: `scenario-marker-${id}`,
+          afterDatasetsDraw(chart) {
+            const { ctx, chartArea, scales } = chart;
+            const y = scales.y.getPixelForValue(scenario.delivery_days);
+            if (y < chartArea.top || y > chartArea.bottom) return;
+
+            ctx.save();
+            ctx.strokeStyle = AMBER;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(chartArea.left, y);
+            ctx.lineTo(chartArea.right, y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = AMBER;
+            ctx.beginPath();
+            ctx.arc(chartArea.left + 6, y, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          },
+        }] : [],
         options: {
           interaction: { mode: "nearest", intersect: true },
           plugins: {
@@ -195,8 +219,9 @@
           },
         },
       });
-      scatter("rf-all", rf.points, rf.max_days);
-      scatter("rf-zoom", rf.points.filter((point) => point.x <= 60), 60);
+      scatter("rf-all", rf.points, rf.max_days, rfScenario);
+      scatter("rf-zoom", rf.points.filter((point) => point.x <= 60), 60,
+        rfScenario && rfScenario.zoom_visible ? rfScenario : null);
     }
   };
   if (window.Chart) (document.fonts ? document.fonts.ready : Promise.resolve()).then(start);

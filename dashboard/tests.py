@@ -120,6 +120,43 @@ class Pages(SimpleTestCase):
         self.assertEqual(len(results["points"]), 14993)
         self.assertEqual(sum(point["x"] <= 60 for point in results["points"]), 14975)
 
+    def test_optimized_random_forest_predicts_with_states_and_captures_category(self):
+        response = self.client.post("/optimized-random-forest/", {
+            "customer_state": "SP",
+            "seller_state": "MG",
+            "category": "bed_bath_table",
+            "purchase_at": "2026-12-28T09:19:20.021Z",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNotNone(response.context["scenario"])
+        self.assertGreaterEqual(response.context["scenario"]["delivery_days"], 0)
+        self.assertEqual(response.context["scenario"]["purchase_at"].year, 2026)
+        self.assertEqual(response.context["scenario"]["category"], "Bed bath table")
+        self.assertContains(response, 'id="rf-all"')
+        self.assertContains(response, 'id="rf-zoom"')
+        self.assertContains(response, "orange marker in the charts")
+        self.assertContains(response, f'{response.context["scenario"]["delivery_days"]:.1f} days predicted')
+        self.assertContains(response, "does not affect this prediction")
+        other_category = self.client.post("/optimized-random-forest/", {
+            "customer_state": "SP",
+            "seller_state": "MG",
+            "category": "health_beauty",
+            "purchase_at": "2026-12-28T09:19:20.021Z",
+        })
+        self.assertEqual(
+            response.context["scenario"]["delivery_days"],
+            other_category.context["scenario"]["delivery_days"],
+        )
+
+    def test_optimized_random_forest_rejects_invalid_scenario_choices(self):
+        response = self.client.post("/optimized-random-forest/", {
+            "customer_state": "XX",
+            "seller_state": "MG",
+            "category": "bed_bath_table",
+        })
+        self.assertContains(response, "Choose a buyer state, seller state, and category")
+        self.assertIsNone(response.context["scenario"])
+
     def test_every_filter_value_loads(self):
         for category in services.categories():
             for url in ["/demand/", "/categories/", "/slow-products/"]:

@@ -29,6 +29,7 @@ Open http://127.0.0.1:8000.
 | `/categories/` | Share by category and state, monthly heatmap |
 | `/slow-products/` | Slow share by category |
 | `/forecast/` | Linear and ridge regression, one to four weeks ahead |
+| `/optimized-random-forest/` | Delivery-time test charts and a state-based prediction scenario (category is informational) |
 | `/report/` | Team report from the Power BI service (login required) |
 
 ## Models

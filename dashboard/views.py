@@ -1,5 +1,7 @@
 from django.conf import settings
 from django.shortcuts import render
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 from . import forecasting, regression, services
 from .services import TARGETS
@@ -179,6 +181,46 @@ def forecast(request):
 
 def optimized_random_forest(request):
     results = regression.optimized_forest_results()
+    state_names = services.state_names()
+    state_options = sorted(state_names.items(), key=lambda state: state[1])
+    state_codes = {state: code for code, state in enumerate(sorted(state_names))}
+    categories = services.categories()
+    category_options = [(category, services.label(category)) for category in categories]
+    selected = {
+        "customer_state": request.POST.get("customer_state", ""),
+        "seller_state": request.POST.get("seller_state", ""),
+        "category": request.POST.get("category", ""),
+    }
+    scenario = None
+    scenario_error = None
+    if request.method == "POST":
+        if (
+            selected["customer_state"] not in state_codes
+            or selected["seller_state"] not in state_codes
+            or selected["category"] not in categories
+        ):
+            scenario_error = "Choose a buyer state, seller state, and category from the lists."
+        else:
+            raw_purchase_at = request.POST.get("purchase_at", "")
+            purchase_at = parse_datetime(raw_purchase_at) if raw_purchase_at else timezone.now()
+            if purchase_at is None:
+                scenario_error = "The purchase timestamp was invalid. Please run the prediction again."
+            else:
+                if timezone.is_naive(purchase_at):
+                    purchase_at = timezone.make_aware(purchase_at)
+                purchase_at = timezone.localtime(purchase_at)
+                delivery_days = regression.predict_delivery_days(
+                    state_codes[selected["customer_state"]],
+                    state_codes[selected["seller_state"]],
+                    purchase_at,
+                )
+                scenario = {
+                    "delivery_days": round(delivery_days, 1),
+                    "purchase_at": purchase_at,
+                    "category": services.label(selected["category"]),
+                    "zoom_visible": delivery_days <= 60,
+                }
+
     figures = [
         figure("Mean absolute error", f"{results['metrics']['mae']:.2f} days", "Target ≤3 days",
                results["metrics"]["mae"] <= 3),
@@ -189,6 +231,8 @@ def optimized_random_forest(request):
     ]
     return render(request, "dashboard/optimized_random_forest.html", {
         "nav": "optimized_random_forest", "results": results, "figures": figures,
+        "state_options": state_options, "categories": category_options, "selected": selected,
+        "scenario": scenario, "scenario_error": scenario_error,
     })
 
 
