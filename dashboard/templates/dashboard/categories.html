@@ -1,0 +1,46 @@
+{% extends "dashboard/base.html" %}{% load static figures %}
+{% block title %}Categories and states{% endblock %}
+{% block main %}
+<div class="page">
+  <h1>Demand by category and state</h1>
+  <p class="intro">Pick a state on the map to see what its customers order.</p>
+  {% include "dashboard/_filters.html" %}
+  {% if page %}
+  {% include "dashboard/_figures.html" %}
+  <div class="split">
+    <section class="panel">
+      <h2>Share of units by state</h2>
+      <svg class="flatmap" viewBox="-20 -20.4 39.5 40.4" role="group" aria-label="Map of Brazil shaded by share of units">
+        {% for s in page.map %}
+        {% if s.code %}<a href="?{% if query %}{{ query }}&amp;{% endif %}{% if s.code != state %}state={{ s.code }}{% endif %}" aria-label="{{ s.name }}, {{ s.units|num }} units"><path d="{{ s.path }}" style="--shade:{{ s.shade }}"{% if s.code == state %} class="on"{% endif %} data-tip="{{ s.name }}: {{ s.units|num }} units, {{ s.share|pct }}"></path></a>
+        {% else %}<path d="{{ s.path }}" class="blank"></path>{% endif %}
+        {% endfor %}
+      </svg>
+      <p class="key"><span>Fewer units</span><i></i><span>More units</span></p>
+    </section>
+    <section class="panel">
+      <h2>Share of units by category, top 15</h2>
+      <div class="plot high"><canvas id="bars" role="img" aria-label="Bar chart of the share of units for the top 15 categories"></canvas></div>
+    </section>
+  </div>
+  <section class="panel">
+    <h2>Units per month, five largest categories</h2>
+    <div class="plot tall"><canvas id="lines" role="img" aria-label="Line chart of monthly units for the five largest categories"></canvas></div>
+  </section>
+  <section class="panel">
+    <h2>Units by category and month</h2>
+    <div class="scroll heat-wrap"><table class="heat">
+      <thead><tr><th scope="col">Category</th>{% for m in page.heat_months %}<th scope="col">{{ m }}</th>{% endfor %}<th scope="col">Total</th></tr></thead>
+      <tbody>{% for r in page.heat %}<tr{% if forloop.counter > 15 %} class="extra" hidden{% endif %}><th scope="row">{{ r.label }}</th>{% for c in r.cells %}<td style="--shade:{{ c.shade }}"{% if c.shade > 0.72 %} class="deep"{% endif %}>{{ c.units|num }}</td>{% endfor %}<td class="total">{{ r.total|num }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% if page.heat|length > 15 %}<button type="button" class="more" id="more">Show all {{ page.heat|length }} categories</button>{% endif %}
+  </section>
+  {% else %}{% include "dashboard/_empty.html" %}{% endif %}
+</div>
+<div class="tip" id="tip" hidden></div>
+{% endblock %}
+{% block scripts %}
+{% if page %}{{ page.bars|json_script:"bars-data" }}{{ page.lines|json_script:"lines-data" }}{% endif %}
+<script src="{% static 'dashboard/vendor/chart.umd.js' %}"></script>
+<script src="{% static 'dashboard/charts.js' %}"></script>
+{% endblock %}

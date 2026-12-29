@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Delivery Delay | Personal Presentation Notes</title>
+<style>
+@page { size: A4; margin: 15mm 17mm 14mm; }
+* { box-sizing: border-box; }
+body { margin: 0; color: #24332f; font: 10pt/1.45 "DejaVu Sans", Arial, sans-serif; }
+h1, h2, h3, p { margin-top: 0; }
+h1 { margin: 0 0 12px; color: #10201d; font-size: 30pt; line-height: 1.1; }
+h2 { margin: 0 0 10px; color: #10201d; font-size: 19pt; line-height: 1.2; }
+h3 { margin: 13px 0 5px; color: #008573; font-size: 11pt; }
+p { margin-bottom: 8px; }
+ul, ol { margin: 4px 0 10px; padding-left: 20px; }
+li { margin-bottom: 5px; }
+table { width: 100%; margin: 8px 0 12px; border-collapse: collapse; }
+th, td { padding: 7px 8px; border-bottom: 1px solid #dbe3e0; text-align: left; vertical-align: top; }
+th { background: #edf3f1; color: #10201d; font-size: 8.5pt; }
+td { font-size: 9pt; }
+.kicker { margin: 0 0 8px; color: #008573; font-size: 8pt; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; }
+.sub { color: #52625d; font-size: 13pt; }
+.rule { height: 2px; margin: 8px 0 14px; background: #008573; }
+.cover { padding-top: 26mm; }
+.cover h1 { margin-top: 37mm; }
+.cover .sub { max-width: 145mm; }
+.box { margin: 8px 0 12px; padding: 10px 12px; border-left: 3px solid #008573; background: #f0f6f4; }
+.say { border-color: #d07a00; background: #fff7ea; }
+.say h3 { margin-top: 0; color: #9a5600; }
+.say p:last-child, .box p:last-child { margin-bottom: 0; }
+.cue { color: #52625d; font-size: 8.5pt; font-style: italic; }
+.label { color: #008573; font-weight: bold; }
+.small { color: #52625d; font-size: 8.5pt; }
+.footer { margin-top: 16px; padding-top: 6px; border-top: 1px solid #dbe3e0; color: #64736e; font-size: 8pt; }
+.metric { width: 25%; padding: 9px; background: #f4f7f5; }
+.metric b { display: block; color: #008573; font-size: 17pt; }
+.metric span { color: #52625d; font-size: 8pt; }
+.qa td:first-child { width: 38%; font-weight: bold; }
+.check td:first-child { width: 6%; color: #008573; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <p class="kicker">Personal presenter guide | Olist</p>
+  <div class="rule"></div>
+  <h1>Delivery delay</h1>
+  <p class="sub">A simple talk track for presenting the Power BI report and website dashboard</p>
+  <p class="sub">Business objective · what the charts show · where to focus · how to explain the solution</p>
+  <div class="say" style="margin-top:24mm">
+    <h3>Your one-sentence message</h3>
+    <p><b>“We want to make delivery promises more dependable by bringing late orders to 5% or less, first agreeing on one reliable baseline and then improving the lanes that contribute most to the problem.”</b></p>
+  </div>
+  <h3>How to use these notes</h3>
+  <p>This is a speaking guide for you—not a formal report to hand out. The quoted boxes are natural phrases you can use or adapt. The bullets are reminders of what to point at and what to explain. You do not need to read every number aloud.</p>
+  <p class="small" style="margin-top:27mm">Important: the displayed data is historical (January 2017–August 2018), not today’s delivery performance.</p>
+  <div class="footer">Keep the presentation business-focused. The technical note and detailed metric questions are optional.</div>
+</section>
+
+<br style="page-break-before:always;clear:both">
+
+<section>
+  <p class="kicker">01 / Open with the business goal</p>
+  <h2>Set the purpose before showing the charts</h2>
+  <div class="rule"></div>
+  <p class="cue">Aim for about one minute. Start with customer reliability, not chart mechanics.</p>
+  <div class="say">
+    <h3>What you can say</h3>
+    <p>“The purpose of this page is to understand whether orders arrive when we said they would, and where we should focus to improve that experience. In this report, an order is late if it arrives after its estimated delivery date. The objective is to bring the late share from roughly 8% to 5% or less within six months.”</p>
+    <p>“This is not just about making every shipment faster. It is about making a dependable promise and meeting it. I’ll show the overall result, where the problem is concentrated, and a practical way to improve it.”</p>
+  </div>
+  <table>
+    <tr>
+      <td class="metric"><b>≤5%</b><br><span>Late orders: main objective</span></td>
+      <td class="metric"><b>≥95%</b><br><span>On time: complementary measure</span></td>
+      <td class="metric"><b>6 months</b><br><span>Improvement horizon stated on the page</span></td>
+      <td class="metric"><b>2017–18</b><br><span>Historical data period shown here</span></td>
+    </tr>
+  </table>
+  <h3>Explain why the business should care</h3>
+  <ul>
+    <li>A missed delivery promise can create customer frustration and additional support work. Say this as the business reason—not as a measured result from this dataset.</li>
+    <li>A reliable promise can matter more than an aggressively short promise that is often missed.</li>
+    <li>Average speed and on-time performance answer different questions. A parcel can arrive quickly and still be late against its promise.</li>
+  </ul>
+  <div class="box">
+    <span class="label">Transition:</span> “First, let’s make sure we understand the headline measures—and one important difference between the two dashboards.”
+  </div>
+  <p class="cue">If asked “Does this prove late deliveries caused lost sales?” answer no. The available delivery data does not include sales impact, refunds, support contacts, or customer retention.</p>
+  <div class="footer">Presenter note · Keep the objective clear: late rate ≤5%, without weakening the customer promise.</div>
+</section>
+
+<br style="page-break-before:always;clear:both">
+
+<section>
+  <p class="kicker">02 / Explain the headline measures</p>
+  <h2>Be honest about the baseline</h2>
+  <div class="rule"></div>
+  <p class="cue">Point to the KPI cards. Give the audience the direction and target; do not overstate precision.</p>
+  <table>
+    <tr><th>What is displayed</th><th>Power BI snapshot</th><th>Website all-period total</th></tr>
+    <tr><td>Late rate</td><td>6% on KPI card; 7% on gauge</td><td><b>8.13%</b></td></tr>
+    <tr><td>On-time rate</td><td>94%</td><td><b>91.87%</b></td></tr>
+    <tr><td>Average delivery days</td><td>7.81</td><td><b>12.54</b></td></tr>
+    <tr><td>Average gap vs estimate</td><td>−8.25 days</td><td><b>−11.11 days</b></td></tr>
+    <tr><td>Explicit objective</td><td>5% on gauge</td><td>5% on page</td></tr>
+  </table>
+  <div class="say">
+    <h3>What to say about the difference</h3>
+    <p>“Both views point to an opportunity to improve, but their headline numbers do not match exactly. The website’s historical aggregate gives an 8.13% late rate. Power BI shows 6% on the card and 7% on the gauge. Before using one number to judge a team or claim improvement, we should align the date range, filters and calculation.”</p>
+  </div>
+  <h3>Plain-language meaning of the gap</h3>
+  <p>“The average gap is negative, which means the average delivered order arrived before its estimated date. That does not mean every order was early. A smaller number of very late deliveries can coexist with an early overall average—so the late share and the tail of the distribution still matter.”</p>
+  <div class="box">
+    <b>Website numbers, if someone asks:</b> 96,203 delivered orders; 7,822 late. The website computes weighted averages from totals. These are historical analysis figures ending in August 2018, not live results.
+  </div>
+  <h3>Do not say</h3>
+  <ul>
+    <li>“The two dashboards confirm the exact same rate.” They do not.</li>
+    <li>“We currently have an 8.13% late rate.” The file covers 2017–August 2018.</li>
+    <li>“The average is early, so delivery is solved.” The late share shows a meaningful tail of missed promises.</li>
+  </ul>
+  <div class="box">
+    <span class="label">Transition:</span> “With that caveat, let’s look at when the late rate moved most, then at which segments give us the best place to investigate.”
+  </div>
+  <div class="footer">Presenter note · Present 8.13% as the website’s historical baseline, not as a reconciled Power BI value.</div>
+</section>
+
+<br style="page-break-before:always;clear:both">
+
+<section>
+  <p class="kicker">03 / Walk through the trends</p>
+  <h2>Average speed alone does not tell the story</h2>
+  <div class="rule"></div>
+  <p class="cue">On the monthly chart, explain the lines and bars first. Then point out the spike and say what you would investigate—not what you assume caused it.</p>
+  <div class="say">
+    <h3>Talk track for the monthly chart</h3>
+    <p>“This chart puts average delivery days, late rate and order count together by month. The clearest exception in the website data is March 2018: about 21.4% of orders were late. February was also high at about 16.0%, and November 2017 was about 14.3%. These months are good candidates for a root-cause review.”</p>
+    <p>“June 2018 looks unusually good at about 1.4% late. I would validate that cohort’s completeness before treating it as a sustained improvement. In August, average delivery time is about 7.7 days, yet the late rate is about 10.4%. That is a useful reminder: faster average delivery does not automatically mean we met the promise.”</p>
+  </div>
+  <h3>Useful context if someone asks about year-over-year</h3>
+  <table>
+    <tr><th>January–August comparison</th><th>2017</th><th>2018</th></tr>
+    <tr><td>Orders</td><td>21,997</td><td>52,777</td></tr>
+    <tr><td>Late rate</td><td>4.18%</td><td>9.37%</td></tr>
+    <tr><td>Average delivery days</td><td>12.18</td><td>12.14</td></tr>
+  </table>
+  <p>“In these matched calendar months, average delivery days are almost unchanged while the website late rate is higher in 2018. But order volume is much larger, so we should check coverage and mix before interpreting this as a like-for-like operational decline.”</p>
+  <div class="box">
+    <b>Business interpretation:</b> investigate reliability, promise accuracy and late-delivery tails—not just the average number of days. The chart reveals <i>where to ask questions</i>; it does not tell us the cause.
+  </div>
+  <div class="box">
+    <span class="label">Transition:</span> “The monthly view tells us when. The state and distance views help us decide where to focus first.”
+  </div>
+  <div class="footer">Presenter note · Historical website aggregates; Jan–Aug 2018 is not a complete year comparison by order volume.</div>
+</section>
+
+<br style="page-break-before:always;clear:both">
+
+<section>
+  <p class="kicker">04 / Explain where to focus</p>
+  <h2>Use both the rate and the number of affected orders</h2>
+  <div class="rule"></div>
+  <p class="cue">Do not rank areas by percentage alone. A high rate in a small group and a moderate rate in a large group mean different business opportunities.</p>
+  <div class="say">
+    <h3>Talk track for the state visual</h3>
+    <p>“Some states have much longer average delivery times than others. For example, the historical average is around 21 days in Ceará and Maranhão, compared with around 8.7 days in São Paulo. But São Paulo has the largest order base, so it also has the largest count of late deliveries—about 2,384—even though its late rate is lower.”</p>
+    <p>“That’s why I’d look at both the late percentage and the number of orders. The percentages identify reliability issues; the counts help us understand scale.”</p>
+  </div>
+  <table>
+    <tr><th>Historical segment</th><th>Late rate</th><th>Why it is worth a look</th></tr>
+    <tr><td>Maranhão (MA)</td><td>19.64% · 713 orders</td><td>High rate; validate the smaller sample before prioritizing.</td></tr>
+    <tr><td>Ceará (CE)</td><td>15.40% · 1,273 orders</td><td>High rate and long average delivery time.</td></tr>
+    <tr><td>Rio de Janeiro (RJ)</td><td>13.52% · 12,310 orders</td><td>High rate at meaningful volume.</td></tr>
+    <tr><td>São Paulo (SP)</td><td>5.90% · 40,399 orders</td><td>Largest absolute number of late orders.</td></tr>
+  </table>
+  <h3>Talk track for the distance visual</h3>
+  <p>“The long-distance band has the highest observed late rate: about 11.9% for estimated distances above 1,000 kilometres, compared with about 6.4% under 100 kilometres. This is a useful segment for investigation, not proof that distance caused the delay. The distance is estimated from ZIP-code locations, so treat it as directional.”</p>
+  <div class="box">
+    <b>Suggested first investigation:</b> look at one high-volume lane, one high-rate lane, and a long-distance segment. Check seller handoff, carrier, tracking events and promise accuracy before choosing a fix.
+  </div>
+  <div class="box">
+    <span class="label">Transition:</span> “Now that we have candidate areas, the solution is a focused pilot—not a blanket change to every delivery promise.”
+  </div>
+  <div class="footer">Presenter note · State and distance findings are historical and descriptive; do not claim causality.</div>
+</section>
+
+<br style="page-break-before:always;clear:both">
+
+<section>
+  <p class="kicker">05 / Present the solution and close</p>
+  <h2>Validate, pilot, measure, then scale</h2>
+  <div class="rule"></div>
+  <div class="say">
+    <h3>Business solution talk track</h3>
+    <p>“I recommend a six-month improvement cycle. First, reconcile the baseline. Next, identify which step is driving lateness on the priority lanes. Then pilot a targeted intervention—such as improving seller handoff, acting on carrier exceptions, or making delivery estimates more realistic. We should scale only the changes that reduce lateness without creating a worse customer promise or unacceptable cost.”</p>
+  </div>
+  <table>
+    <tr><th>When</th><th>What to do</th><th>What to show as progress</th></tr>
+    <tr><td>Weeks 1–2</td><td>Agree the KPI, eligible orders, date range and a fresh baseline.</td><td>One reconciled late rate and a trusted denominator.</td></tr>
+    <tr><td>Weeks 3–4</td><td>Investigate the highest-impact state/distance/seller/carrier lanes.</td><td>Ranked root causes, owners and pilot choice.</td></tr>
+    <tr><td>Months 2–3</td><td>Run a small pilot with a comparison group where practical.</td><td>Late rate improves; cost and customer-promise guardrails hold.</td></tr>
+    <tr><td>Months 4–6</td><td>Scale proven changes; adjust or stop those that do not work.</td><td>Reach ≤5%, or show the remaining gap and corrective actions.</td></tr>
+  </table>
+  <h3>Your closing</h3>
+  <div class="say">
+    <p>“The key takeaway is that we have a clear target, but we first need one agreed baseline. The historical data suggests that long-distance and selected state lanes deserve attention. A targeted pilot will tell us which operational changes actually improve reliability. I’d like to align on the metric owner and the first lanes to investigate.”</p>
+  </div>
+  <h3>Questions you may get</h3>
+  <table class="qa">
+    <tr><th>Question</th><th>Suggested answer</th></tr>
+    <tr><td>Which number should we trust?</td><td>“The website’s 8.13% is reproducible from its aggregate file, but it is historical and does not match Power BI. I would reconcile both to the source and agree one baseline before making a performance claim.”</td></tr>
+    <tr><td>Why not just add days to every estimate?</td><td>“That could make the on-time rate look better without improving delivery, while weakening the customer promise. We should calibrate estimates by lane using evidence and monitor promise length.”</td></tr>
+    <tr><td>Do we know the cause of the March spike?</td><td>“Not from these aggregates. We need seller handoff, carrier event and exception data to find the cause.”</td></tr>
+    <tr><td>What is the financial benefit?</td><td>“It is not measured here. We need the avoidable cost per late order and the intervention cost, then test impact through a pilot.”</td></tr>
+  </table>
+  <div class="footer">Presenter note · End with a decision request: agree the KPI owner and select the first diagnostic lanes.</div>
+</section>
+
+<br style="page-break-before:always;clear:both">
+
+<section>
+  <p class="kicker">Optional / Preparation and technical backup</p>
+  <h2>Keep this page for questions</h2>
+  <div class="rule"></div>
+  <h3>Before presenting, check</h3>
+  <table class="check">
+    <tr><td>□</td><td>Which report will be the source of truth in the meeting? Avoid switching between unmatched values without explaining the difference.</td></tr>
+    <tr><td>□</td><td>Can you state the period as January 2017–August 2018? Do not describe it as current performance.</td></tr>
+    <tr><td>□</td><td>Can you explain “late” in one sentence: delivered after the estimated date?</td></tr>
+    <tr><td>□</td><td>Are your proposed state/distance examples clearly framed as areas to investigate, not proven causes?</td></tr>
+    <tr><td>□</td><td>Do you have a specific next step to ask for: baseline owner and pilot-lane diagnostic?</td></tr>
+  </table>
+  <h3>Optional technical explanation</h3>
+  <p>“The website aggregates order totals by purchase month and state. Average days and average gap are calculated as summed day totals divided by order counts, so larger groups are weighted correctly. Late rate is late delivered orders divided by delivered orders. Approximate distance bands come from ZIP-code geolocation and should be treated as directional.”</p>
+  <h3>Metric definitions if someone asks</h3>
+  <ul>
+    <li><b>Late rate:</b> late delivered orders ÷ eligible delivered orders.</li>
+    <li><b>On-time rate:</b> on-time delivered orders ÷ the same eligible order population.</li>
+    <li><b>Average delivery days:</b> delivered date minus purchase date, weighted across orders.</li>
+    <li><b>Average gap:</b> actual delivery date minus estimated delivery date; negative means early.</li>
+  </ul>
+  <div class="box">
+    <b>Keep the business case honest:</b> current data does not include delivery cost, customer contacts, refunds, revenue impact, seller handoff, or carrier exception details. Treat the solution ideas as hypotheses until those measures are checked.
+  </div>
+  <p class="small">Source: the captured Power BI Delivery Delay report; website delivery dashboard; data/delivery.csv and data/delivery_distance.csv. The website source is historical and is not represented as a live 2026 baseline.</p>
+  <div class="footer">End of personal presenter notes · Technical details are optional</div>
+</section>
+
+</body>
+</html>

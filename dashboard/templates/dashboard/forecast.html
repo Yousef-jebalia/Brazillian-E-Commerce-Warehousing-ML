@@ -1,0 +1,42 @@
+{% extends "dashboard/base.html" %}{% load static figures %}
+{% block title %}Order forecast{% endblock %}
+{% block main %}
+<div class="page">
+  <h1>Weekly order forecast</h1>
+  <p class="intro">Two models trained on 85 weeks of delivered orders. Change the last known week to test a scenario.</p>
+  <form class="filters" method="get" data-autosubmit>
+    <label>Model<select name="model">{% for value, text in models %}<option value="{{ value }}"{% if value == key %} selected{% endif %}>{{ text }}</option>{% endfor %}</select></label>
+    <label>Weeks ahead<select name="weeks">{% for h in horizons %}<option{% if h == horizon %} selected{% endif %}>{{ h }}</option>{% endfor %}</select></label>
+    <label>Orders in the week of {{ week|date:"j F Y" }}<input type="number" name="last_week" min="0" max="10000" step="1" value="{{ last_week }}"></label>
+    <button type="submit" class="run">Run forecast</button>
+    {% if changed %}<a class="reset" href="?model={{ key }}&amp;weeks={{ horizon }}">Restore {{ known|num }}</a>{% endif %}
+  </form>
+  <section class="panel lead">
+    <div>
+      <h2>{{ total|num }} orders expected</h2>
+      <p>{{ model_name }}, next {{ horizon }} week{{ horizon|pluralize }}{% if changed %}, scenario with {{ last_week|num }} orders last week{% endif %}. The range adds and subtracts {{ margin|num }} orders, the average miss on the test weeks.</p>
+      <table class="list compact"><thead><tr><th scope="col">Week of</th><th scope="col">Orders</th><th scope="col">Range</th></tr></thead>
+        <tbody>{% for p in points %}<tr><th scope="row">{{ p.week }}</th><td>{{ p.orders|num }}</td><td>{{ p.low|num }} to {{ p.high|num }}</td></tr>{% endfor %}</tbody></table>
+    </div>
+    <div class="plot high"><canvas id="outlook" role="img" aria-label="Line chart of the last 20 weeks and the forecast"></canvas></div>
+  </section>
+  <div class="split">
+    <section class="panel">
+      <h2>{{ model_name }} on the 12 test weeks</h2>
+      <div class="plot mid"><canvas id="test" role="img" aria-label="Line chart of actual and predicted orders on the test weeks"></canvas></div>
+      <p class="note">We trained on the weeks before 28 May 2018 and hid these 12 from the model.</p>
+    </section>
+    <section class="panel">
+      <h2>Error on the test weeks</h2>
+      <table class="list compact"><thead><tr><th scope="col">Method</th><th scope="col">Orders off per week</th><th scope="col">Error</th><th scope="col">Against last week</th></tr></thead>
+        <tbody>{% for s in scores %}<tr{% if s.chosen %} class="chosen"{% endif %}><th scope="row">{{ s.name }}</th><td>{{ s.mae|floatformat:1 }}</td><td>{{ s.mape|pct }}</td><td>{% if s.gain is None %}Reference{% elif s.gain > 0 %}{{ s.gain|pct }} better{% else %}{{ s.gain|pct|cut:"-" }} worse{% endif %}</td></tr>{% endfor %}</tbody></table>
+      <p class="note">Ridge beats the reference by {{ gain|pct }}. A 15% cut would need {{ goal|num }} orders of error or fewer, so the objective is still open. The model has one Black Friday to learn from. A second full year of orders would help most.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{{ chart|json_script:"forecast-data" }}
+<script src="{% static 'dashboard/vendor/chart.umd.js' %}"></script>
+<script src="{% static 'dashboard/charts.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,10 @@
+<dl class="figures">
+  {% for f in figures %}
+  <div>
+    <dt>{{ f.title }}</dt>
+    <dd class="value">{{ f.value }}</dd>
+    <dd class="detail">{{ f.detail }}</dd>
+    {% if f.good is not None %}<dd class="status {{ f.good|yesno:'good,bad' }}">{{ f.good|yesno:'On target,Off target' }}</dd>{% endif %}
+  </div>
+  {% endfor %}
+</dl>

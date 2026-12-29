@@ -1,0 +1,54 @@
+{% extends "dashboard/base.html" %}{% load static figures %}
+{% block title %}Customer retention{% endblock %}
+{% block main %}
+<div class="page">
+  <h1>Customer retention per category</h1>
+  <p class="intro">The objective raises the repeat rate from 3% to 5% within 12 months. A repeat customer has placed more than one order so far.</p>
+  {% include "dashboard/_filters.html" %}
+  {% if page %}
+  {% include "dashboard/_figures.html" %}
+  <div class="split">
+    <section class="panel">
+      <h2>Repeat rate against the 5% target</h2>
+      <div class="plot mid"><canvas id="retention-rate" role="img" aria-label="Line chart of the repeat rate to date and the 5% target"></canvas></div>
+      <p class="note">Each month counts every customer since the first order, September 2016.{% if category %} With a category filter, both orders must be in that category.{% endif %}</p>
+    </section>
+    <section class="panel">
+      <h2>Monthly sales, new and returning customers</h2>
+      <div class="plot mid"><canvas id="retention-sales" role="img" aria-label="Line chart of monthly sales from new and returning customers"></canvas></div>
+      <p class="note">Returning customers ordered more than once in the whole data. All their orders count, the first one too.</p>
+    </section>
+  </div>
+  <div class="split">
+    <section class="panel">
+      <h2>Repeat rate by category</h2>
+      <div class="plot high"><canvas id="bars" role="img" aria-label="Bar chart of the repeat rate by category"></canvas></div>
+      <p class="note">{% if page.bars.small %}Largest categories here, with their number of customers. Few customers make a rate less reliable.{% else %}Highest 15 categories with {{ min_customers }} customers or more.{% endif %} Both orders must be in the category.{% if category %} Orange marks your category.{% endif %}</p>
+    </section>
+    <section class="panel">
+      <h2>Repeat rate by state</h2>
+      <svg class="flatmap" viewBox="-20 -20.4 39.5 40.4" role="group" aria-label="Map of Brazil shaded by repeat rate">
+        {% for s in page.map %}
+        {% if s.code %}<a href="?{% if query %}{{ query }}&amp;{% endif %}{% if s.code != state %}state={{ s.code }}{% endif %}" aria-label="{{ s.name }}, repeat rate {{ s.rate|pct }}"><path d="{{ s.path }}" style="--shade:{{ s.shade }}"{% if s.code == state %} class="on"{% endif %} data-tip="{{ s.name }}: {{ s.rate|pct }} of {{ s.customers|num }} customers"></path></a>
+        {% else %}<path d="{{ s.path }}" class="blank"></path>{% endif %}
+        {% endfor %}
+      </svg>
+      <p class="key"><span>Lower repeat rate</span><i></i><span>Higher repeat rate</span></p>
+    </section>
+  </div>
+  <section class="panel">
+    <h2>Every category</h2>
+    <div class="scroll heat-wrap"><table class="list" data-sortable>
+      <thead><tr><th scope="col"><button type="button">Category</button></th><th scope="col"><button type="button">Customers</button></th><th scope="col"><button type="button">Repeat customers</button></th><th scope="col"><button type="button">Repeat rate</button></th><th scope="col" aria-sort="descending"><button type="button">Sales (R$)</button></th><th scope="col"><button type="button">Share of sales</button></th><th scope="col"><button type="button">Sales from returning customers</button></th></tr></thead>
+      <tbody>{% for r in page.rows %}<tr><th scope="row">{{ r.label }}</th><td data-v="{{ r.customers }}">{{ r.customers|num }}</td><td data-v="{{ r.repeat }}">{{ r.repeat|num }}</td><td data-v="{{ r.rate }}">{{ r.rate|pct }}</td><td data-v="{{ r.sales }}">{{ r.sales|num }}</td><td data-v="{{ r.share }}">{{ r.share|pct }}</td><td data-v="{{ r.returning_share|default_if_none:0 }}">{{ r.returning_share|pct }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% else %}{% include "dashboard/_empty.html" %}{% endif %}
+</div>
+<div class="tip" id="tip" hidden></div>
+{% endblock %}
+{% block scripts %}
+{% if page %}{{ page.charts|json_script:"retention-data" }}{{ page.bars|json_script:"bars-data" }}{% endif %}
+<script src="{% static 'dashboard/vendor/chart.umd.js' %}"></script>
+<script src="{% static 'dashboard/charts.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "dashboard/base.html" %}{% load static figures %}
+{% block title %}Optimized random forest{% endblock %}
+{% block main %}
+<div class="page">
+  <h1>Optimized random forest</h1>
+  <p class="intro">Test-set delivery-time predictions from the notebook’s optimized random forest. It trains on orders through March 2018 and is evaluated on later orders from April–August 2018.</p>
+  {% include "dashboard/_figures.html" %}
+  <section class="panel">
+    <h2>Predict delivery days</h2>
+    <p class="note">Choose the buyer and seller states. The purchase timestamp is captured when you submit. Other numeric features use training-set means. Category is included for context only; the supplied forest was not trained with category data. The model’s training data ends in 2018, so current timestamps are outside its training period.</p>
+    <form class="filters" id="rf-scenario-form" method="post">
+      {% csrf_token %}
+      <label>Buyer state
+        <select name="customer_state" required>
+          <option value="">Choose a state</option>
+          {% for code, name in state_options %}<option value="{{ code }}"{% if selected.customer_state == code %} selected{% endif %}>{{ name }} ({{ code }})</option>{% endfor %}
+        </select>
+      </label>
+      <label>Seller state
+        <select name="seller_state" required>
+          <option value="">Choose a state</option>
+          {% for code, name in state_options %}<option value="{{ code }}"{% if selected.seller_state == code %} selected{% endif %}>{{ name }} ({{ code }})</option>{% endfor %}
+        </select>
+      </label>
+      <label>Category (informational)
+        <select name="category" required>
+          <option value="">Choose a category</option>
+          {% for code, label in categories %}<option value="{{ code }}"{% if selected.category == code %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <input type="hidden" name="purchase_at" id="rf-purchase-at">
+      <button type="submit" class="run">Predict delivery</button>
+    </form>
+    {% if scenario_error %}<p class="note" role="alert">{{ scenario_error }}</p>{% endif %}
+    {% if scenario %}
+      <div class="panel">
+        <h2>{{ scenario.delivery_days|floatformat:1 }} days predicted</h2>
+        <p>For category {{ scenario.category }}. Purchase time: {{ scenario.purchase_at|date:"j M Y, H:i T" }}.</p>
+        <p class="note">The orange marker in the charts shows this predicted duration. The actual duration is not known yet, so the marker is aligned to its predicted-days value only.</p>
+        <p class="note">The category is shown but does not affect this prediction.</p>
+      </div>
+      {{ scenario|json_script:"rf-scenario-data" }}
+    {% endif %}
+  </section>
+  <section class="panel">
+    <p class="note">Mean absolute error is the average size of a prediction miss; RMSE gives larger misses more weight. The negative R² means the model performs worse than predicting the test-set mean. Its MAE ({{ results.metrics.mae|floatformat:2 }} days) also trails the notebook’s simple median baseline (5.75 days), so the forest is not yet a useful replacement for that baseline.</p>
+  </section>
+  <div class="split">
+    <section class="panel">
+      <h2>Actual vs predicted delivery duration</h2>
+      <p class="note">Each dot is one test order. The dashed line marks a perfect prediction; points farther from it are larger misses.</p>
+      <div class="plot high"><canvas id="rf-all" role="img" aria-label="Scatter chart of optimized random forest predictions versus actual delivery days for all test orders{% if scenario %}, with an orange marker at the scenario predicted duration{% endif %}"></canvas></div>
+    </section>
+    <section class="panel">
+      <h2>Orders delivered within 60 days</h2>
+      <p class="note">A zoom of the same test set, excluding the long-delay orders above 60 days.</p>
+      <div class="plot high"><canvas id="rf-zoom" role="img" aria-label="Scatter chart of optimized random forest predictions versus actual delivery days for test orders delivered within 60 days{% if scenario and scenario.zoom_visible %}, with an orange marker at the scenario predicted duration{% endif %}"></canvas></div>
+    </section>
+  </div>
+  <section class="panel">
+    <p class="note">Evaluation uses {{ results.test_orders|num }} test orders; training uses {{ results.train_orders|num }} earlier orders. The project targets (MAE ≤3 days and R² ≥0.70) are not met.</p>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+{{ results|json_script:"optimized-random-forest-data" }}
+<script src="{% static 'dashboard/vendor/chart.umd.js' %}"></script>
+<script src="{% static 'dashboard/charts.js' %}"></script>
+<script>
+  document.getElementById("rf-scenario-form")?.addEventListener("submit", () => {
+    document.getElementById("rf-purchase-at").value = new Date().toISOString();
+  });
+</script>
+{% endblock %}

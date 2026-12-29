@@ -1,0 +1,76 @@
+{% extends "dashboard/base.html" %}{% load static figures %}
+{% block title %}Unusual orders{% endblock %}
+{% block main %}
+<div class="page">
+  <h1>Unusual orders</h1>
+  <p class="intro">An Isolation Forest ranks every order by how rare its basket, freight and payment are together. The top 1% count as unusual. Unusual means worth a check, not fraud.</p>
+  {% include "dashboard/_figures.html" %}
+  <section class="panel">
+    <h2>Score an order</h2>
+    <p class="note">The form starts with the median order. The price check compares the average item price with the category.</p>
+    <form class="filters" method="post">
+      {% csrf_token %}
+      <label>Category
+        <select name="category" required>
+          {% for value, text in categories %}<option value="{{ value }}"{% if value == category %} selected{% endif %}>{{ text }}</option>{% endfor %}
+        </select>
+      </label>
+      {% for f in fields %}
+      <label>{{ f.label }}
+        <input type="number" name="{{ f.key }}" value="{{ f.value }}" min="{{ f.low }}" max="{{ f.high }}" step="{{ f.step }}" required>
+      </label>
+      {% endfor %}
+      <button type="submit" class="run">Score order</button>
+    </form>
+    {% if order_error %}<p class="note" role="alert">{{ order_error }}</p>{% endif %}
+    {% if order %}
+    <div class="panel">
+      <h2>{{ order.unusual|yesno:"Unusual order,Normal order" }}</h2>
+      <p>It scores higher than {{ order.above|pct:2 }} of the ranked orders. Anomaly score {{ order.score|floatformat:3 }}; an order is unusual from {{ order.cutoff|floatformat:3 }}.</p>
+      <p>Rules broken: {{ order.rules|join:", "|default:"none" }}.</p>
+      {% if order.furthest %}<p>Furthest from the average, in standard deviations: {% for f in order.furthest %}{{ f.label|lower }} ({{ f.deviation|floatformat:1 }}){% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+      <p class="note">The black point in the 3D view is this order.</p>
+    </div>
+    {% endif %}
+  </section>
+  <div class="split">
+    <section class="panel">
+      <h2>Rules broken, unusual orders against the others</h2>
+      <div class="plot high"><canvas id="rules" role="img" aria-label="Bar chart of the share of unusual and other orders that break each rule"></canvas></div>
+      <p class="note">The rules only check the ranking. Payment mismatches are rare and small, so check them next to the score.</p>
+    </section>
+    <section class="panel">
+      <h2>Median order</h2>
+      <table class="list compact"><thead><tr><th scope="col">Feature</th><th scope="col">Other orders</th><th scope="col">Unusual orders</th></tr></thead>
+        <tbody>{% for m in medians %}<tr><th scope="row">{{ m.label }}</th><td>{{ m.other|floatformat:m.digits }}</td><td>{{ m.top|floatformat:m.digits }}</td></tr>{% endfor %}</tbody></table>
+    </section>
+  </div>
+  <section class="panel">
+    <h2>Orders in three dimensions</h2>
+    <p class="note">All {{ summary.unusual|num }} unusual orders and a sample of the others, on three principal components. Drag to rotate.</p>
+    <ul class="segment-key">
+      <li><i class="c1"></i>Unusual orders</li>
+      <li><i class="c0"></i>Other orders</li>
+      {% if order %}<li><i class="cnew"></i>This order</li>{% endif %}
+    </ul>
+    <div class="plot" id="segment-plot" data-size="0.16" data-label="3D scatter of orders, unusual orders in orange. Drag to rotate.">
+      <p class="map-fallback" hidden>Your browser cannot draw the 3D plot.</p>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>The {{ summary.table|length }} most unusual orders</h2>
+    <div class="scroll"><table class="list">
+      <thead><tr><th scope="col">Order</th><th scope="col">Rank</th><th scope="col">Items</th><th scope="col">Price (R$)</th><th scope="col">Freight (R$)</th><th scope="col">Payments</th><th scope="col">Voucher share</th><th scope="col">Rules broken</th></tr></thead>
+      <tbody>{% for r in summary.table %}<tr><th scope="row" title="{{ r.order_id }}">{{ r.order_id|slice:":8" }}</th><td>{{ r.rank }}</td><td>{{ r.n_items }}</td><td>{{ r.total_price|floatformat:"2g" }}</td><td>{{ r.total_freight|floatformat:"2g" }}</td><td>{{ r.n_payments }}</td><td>{{ r.voucher_share|pct:0 }}</td><td>{{ r.rules|join:", "|default:"None" }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+{{ summary.rules|json_script:"rules-data" }}
+{{ plot|json_script:"segment-plot-data" }}
+<script type="importmap">{"imports": {"three": "{% static 'dashboard/vendor/three.module.min.js' %}", "orbit": "{% static 'dashboard/vendor/OrbitControls.js' %}"}}</script>
+<script src="{% static 'dashboard/vendor/chart.umd.js' %}"></script>
+<script src="{% static 'dashboard/charts.js' %}"></script>
+<script type="module" src="{% static 'dashboard/segments.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "dashboard/base.html" %}{% load static %}
+{% block title %}Power BI{% endblock %}
+{% block main %}
+<div class="page">
+  <h1>Power BI report</h1>
+  <p class="intro">The full team report runs in the Power BI service. Sign in with a school account that has access to it.</p>
+  <div class="tabs">
+    {% for id, name in pages %}<button type="button" data-page="{{ id }}"{% if forloop.first %} aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>{{ name }}</button>{% endfor %}
+    <button type="button" id="reload">Reload report</button>
+    <a href="{{ embed }}" target="_blank" rel="noopener">Open in Power BI</a>
+  </div>
+  <iframe class="report" id="report" title="Olist Power BI report" src="{{ embed }}&amp;pageName={{ pages.0.0 }}" data-src="{{ embed }}" allowfullscreen></iframe>
+  <p class="note">Still asked to sign in after you logged in? Press Reload report. If that fails, your browser blocks third-party cookies: allow them for this site, or open the report in Power BI.</p>
+  <p class="note">No access? The <a href="{% url 'demand' %}">demand</a>, <a href="{% url 'categories' %}">categories and states</a>, <a href="{% url 'slow' %}">slow products</a>, and <a href="{% url 'lost_revenue' %}">Lost Revenue snapshot</a> pages show available data without a login.</p>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'dashboard/charts.js' %}"></script>{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "dashboard/base.html" %}{% load static figures %}
+{% block title %}Lost Revenue{% endblock %}
+{% block main %}
+<div class="page">
+  <h1>Lost Revenue</h1>
+  <p class="intro">Static snapshot of the Lost Revenue page from Power BI. The KPI cards show {{ latest.label }}; the monthly cause chart covers the exported months, while cause, state, and category breakdowns use their exported overall totals.</p>
+  {% include "dashboard/_figures.html" %}
+  <div class="split">
+    <section class="panel">
+      <h2>Lost Revenue by Cause</h2>
+      <p class="note">Overall totals from the exported report.</p>
+      <div class="plot high"><canvas id="lost-revenue-causes" role="img" aria-label="Bar chart of lost revenue by cause"></canvas></div>
+    </section>
+    <section class="panel">
+      <h2>Monthly Lost Revenue by Cause</h2>
+      {% if snapshot.monthly_cause_only %}<p class="note">The monthly export omits {{ snapshot.monthly_cause_only|join:", " }}, which is included in the overall cause totals.</p>{% endif %}
+      <div class="plot high"><canvas id="lost-revenue-monthly" role="img" aria-label="Monthly chart of lost revenue by cause"></canvas></div>
+    </section>
+  </div>
+  <section class="panel">
+    <h2>Lost Revenue % by State</h2>
+    <p class="note">State values are the exported overall snapshot; darker shading indicates a higher lost-revenue rate.</p>
+    <svg class="flatmap" viewBox="-20 -20.4 39.5 40.4" role="img" aria-label="Brazil map shaded by lost revenue percentage">
+      {% for state in snapshot.states %}
+      <path d="{{ state.path }}" style="--shade:{{ state.shade }}" data-tip="{{ state.name }}: R$ {{ state.lost_revenue|floatformat:0 }} lost, {{ state.lost_rate|floatformat:2 }}%"></path>
+      {% endfor %}
+    </svg>
+    <p class="key"><span>Lower lost-revenue rate</span><i></i><span>Higher lost-revenue rate</span></p>
+  </section>
+  <section class="panel">
+    <h2>Category Loss: Top 10</h2>
+    <div class="scroll">
+      <table class="list">
+        <thead><tr>
+          <th scope="col">Category</th>
+          <th scope="col">Potential revenue</th>
+          <th scope="col">Lost revenue</th>
+          <th scope="col">Lost revenue %</th>
+          <th scope="col">Gap vs target (pp)</th>
+          <th scope="col">Share of total loss</th>
+          <th scope="col">Revenue at risk</th>
+          <th scope="col">Slow opportunity gap</th>
+        </tr></thead>
+        <tbody>
+          {% for row in snapshot.categories %}
+          <tr>
+            <th scope="row">{{ row.name }}</th>
+            <td>R$ {{ row.potential_revenue|num }}</td>
+            <td>R$ {{ row.lost_revenue|num }}</td>
+            <td>{{ row.lost_rate|floatformat:2 }}%</td>
+            <td>{{ row.gap_pp|floatformat:2 }} pp</td>
+            <td>{{ row.share_of_total_loss|floatformat:2 }}%</td>
+            <td>R$ {{ row.revenue_at_risk|num }}</td>
+            <td>R$ {{ row.slow_opportunity_gap|num }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+<div class="tip" id="tip" hidden></div>
+{% endblock %}
+{% block scripts %}
+{{ chart_data|json_script:"lost-revenue-data" }}
+<script src="{% static 'dashboard/vendor/chart.umd.js' %}"></script>
+<script src="{% static 'dashboard/charts.js' %}"></script>
+{% endblock %}
