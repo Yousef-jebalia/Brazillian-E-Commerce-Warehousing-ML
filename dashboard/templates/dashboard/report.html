@@ -11,7 +11,7 @@
   </div>
   <iframe class="report" id="report" title="Olist Power BI report" src="{{ embed }}&amp;pageName={{ pages.0.0 }}" data-src="{{ embed }}" allowfullscreen></iframe>
   <p class="note">Still asked to sign in after you logged in? Press Reload report. If that fails, your browser blocks third-party cookies: allow them for this site, or open the report in Power BI.</p>
-  <p class="note">No access? The <a href="{% url 'demand' %}">demand</a>, <a href="{% url 'categories' %}">categories and states</a> and <a href="{% url 'slow' %}">slow products</a> pages show the same data without a login.</p>
+  <p class="note">No access? The <a href="{% url 'demand' %}">demand</a>, <a href="{% url 'categories' %}">categories and states</a>, <a href="{% url 'slow' %}">slow products</a>, and <a href="{% url 'lost_revenue' %}">Lost Revenue snapshot</a> pages show available data without a login.</p>
 </div>
 {% endblock %}
 {% block scripts %}<script src="{% static 'dashboard/charts.js' %}"></script>{% endblock %}

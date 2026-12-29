@@ -2,10 +2,11 @@
 
 from unittest.mock import patch
 
+import numpy as np
 import pandas as pd
 from django.test import SimpleTestCase
 
-from . import forecasting, services
+from . import forecasting, lost_revenue, segmentation, services
 
 
 def filters(**values):
@@ -101,7 +102,7 @@ class Pages(SimpleTestCase):
     def test_pages_load(self):
         for url in [
             "/", "/demand/", "/delivery/", "/categories/", "/slow-products/", "/forecast/",
-            "/optimized-random-forest/", "/report/",
+            "/optimized-random-forest/", "/customer-segmentation/", "/lost-revenue/", "/report/",
         ]:
             self.assertEqual(self.client.get(url).status_code, 200, url)
 
@@ -212,3 +213,132 @@ class Pages(SimpleTestCase):
         response = self.client.get("/forecast/", {"model": "x", "weeks": "99", "last_week": "abc"})
         self.assertContains(response, "Ridge regression")
         self.assertContains(self.client.get("/demand/?category=<script>&year=1900"), "Aug 2018")
+
+
+class CustomerSegmentation(SimpleTestCase):
+    def test_amounts_and_order_counts_become_model_shares(self):
+        class CaptureScaler:
+            def transform(self, values):
+                self.values = values.copy()
+                return values
+
+        scaler = CaptureScaler()
+        nearest = type("Nearest", (), {"predict": lambda self, values: [0]})()
+        pca = type("PCA", (), {"transform": lambda self, values: [[0, 0, 0]]})()
+        with patch.object(segmentation, "_model", return_value={
+            "scaler": scaler, "nearest": nearest, "pca": pca,
+        }):
+            customer = segmentation.classify(
+                113, 143, 12.87, 9.5, 2, 8, 5, -4.1,
+            )
+
+        self.assertAlmostEqual(customer["freight_share_percent"], 9)
+        self.assertAlmostEqual(customer["boleto_share_percent"], 25)
+        np.testing.assert_allclose(
+            scaler.values[0],
+            [113, np.log(143), np.log1p(12.87 / 143), np.log(9.5), 0.25, 5, -4.1],
+        )
+
+    def test_notebook_groups(self):
+        page = segmentation.profile()
+        self.assertEqual(page["counts"], {0: 74484, 1: 18177})
+        self.assertEqual(page["noise"], 13071)
+        self.assertEqual(round(page["silhouette"], 3), 0.240)
+        self.assertEqual(len(page["points"]), 10000)
+
+    def test_page_classifies_the_typical_customer(self):
+        response = self.client.get("/customer-segmentation/")
+        self.assertContains(response, "Customer segmentation")
+        self.assertContains(response, "Higher-spend installment card payers")
+        self.assertContains(response, "Lower-spend single-payment boleto payers")
+        self.assertContains(response, "74,484")
+        self.assertContains(response, "18,177")
+        self.assertContains(response, "13,071")
+        self.assertContains(response, "0.240")
+        self.assertIsNotNone(response.context["customer"])
+        self.assertEqual(len(response.context["plot"]["points"]), 10000)
+        self.assertEqual(len(response.context["plot"]["customer"]), 4)
+
+    def test_form_places_a_customer_and_rejects_bad_input(self):
+        response = self.client.post("/customer-segmentation/", {
+            "recency_days": "113",
+            "total_spent": "143",
+            "freight_cost": "12.87",
+            "installments": "9.5",
+            "boleto_orders": "2",
+            "total_orders": "8",
+            "review_score": "5",
+            "delivery_delay": "-4.1",
+        })
+        self.assertIn(response.context["customer"]["label"], (0, 1))
+        self.assertContains(response, response.context["customer"]["name"])
+        self.assertContains(response, "Freight share: 9.0%")
+        self.assertContains(response, "boleto order share: 25.0%")
+        self.assertContains(response, "not a confidence probability")
+        rejected = self.client.post("/customer-segmentation/", {
+            "recency_days": "221",
+            "total_spent": "0",
+            "freight_cost": "22",
+            "installments": "3",
+            "boleto_orders": "0",
+            "total_orders": "1",
+            "review_score": "5",
+            "delivery_delay": "-11",
+        })
+        self.assertContains(rejected, "Total spent")
+        self.assertIsNone(rejected.context["customer"])
+
+    def test_form_rejects_invalid_order_counts_and_freight_ratio(self):
+        response = self.client.post("/customer-segmentation/", {
+            "recency_days": "113",
+            "total_spent": "10",
+            "freight_cost": "21",
+            "installments": "3",
+            "boleto_orders": "2",
+            "total_orders": "1.5",
+            "review_score": "5",
+            "delivery_delay": "-4",
+        })
+        self.assertContains(response, "Freight cost cannot exceed 200% of total spent")
+        self.assertContains(response, "Total orders must be a whole number")
+        self.assertIsNone(response.context["customer"])
+
+        too_many_boleto_orders = self.client.post("/customer-segmentation/", {
+            "recency_days": "113",
+            "total_spent": "10",
+            "freight_cost": "1",
+            "installments": "3",
+            "boleto_orders": "2",
+            "total_orders": "1",
+            "review_score": "5",
+            "delivery_delay": "-4",
+        })
+        self.assertContains(too_many_boleto_orders, "cannot exceed total orders")
+        self.assertIsNone(too_many_boleto_orders.context["customer"])
+
+
+class LostRevenuePage(SimpleTestCase):
+    def test_snapshot_loads_the_exported_period_and_breakdowns(self):
+        snapshot = lost_revenue.snapshot()
+        self.assertEqual(snapshot["latest"]["label"], "Jul 2018")
+        self.assertEqual(snapshot["latest"]["lost_revenue"], 80831)
+        self.assertEqual(snapshot["latest"]["target_lost_revenue"], 58308)
+        self.assertEqual(len(snapshot["monthly"]), 18)
+        self.assertEqual(len(snapshot["causes"]), 4)
+        self.assertEqual(len(snapshot["states"]), 27)
+        self.assertEqual(len(snapshot["categories"]), 10)
+        self.assertEqual(len(snapshot["cause_series"]["labels"]), 20)
+        self.assertEqual(snapshot["monthly_cause_only"], ["Slow-moving items"])
+
+    def test_page_renders_snapshot_metrics_and_visuals(self):
+        response = self.client.get("/lost-revenue/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Static snapshot of the Lost Revenue page")
+        self.assertContains(response, "The KPI cards show Jul 2018")
+        self.assertContains(response, "Lost Revenue by Cause")
+        self.assertContains(response, "Monthly Lost Revenue by Cause")
+        self.assertContains(response, "Lost Revenue % by State")
+        self.assertContains(response, "Category Loss: Top 10")
+        self.assertContains(response, "Jul 2018")
+        self.assertContains(response, 'id="lost-revenue-causes"')
+        self.assertContains(response, 'id="lost-revenue-monthly"')

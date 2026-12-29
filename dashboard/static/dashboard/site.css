@@ -40,6 +40,10 @@ button { font: inherit; cursor: pointer; }
 
 .panel { margin-top: 40px; min-width: 0; } .split { display: grid; grid-template-columns: 1fr 1fr; gap: 0 56px; }
 .plot { position: relative; margin-top: 14px; } .tall { height: 340px; } .mid { height: 330px; } .high { height: 440px; }
+#segment-plot { height: 560px; } #segment-plot canvas { position: absolute; inset: 0; display: block; touch-action: none; cursor: grab; } #segment-plot canvas:active { cursor: grabbing; }
+.segment-key { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 14px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: .9rem; }
+.segment-key i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 50%; vertical-align: -1px; }
+.segment-key .c0 { background: #00594f; } .segment-key .c1 { background: #d17a22; } .segment-key .cnew { background: #111; }
 .lead { display: grid; grid-template-columns: minmax(300px, 1fr) 2fr; gap: 16px 56px; } .lead h2 { font-size: 1.7rem; font-stretch: 108%; } .lead h2 + p { margin: 6px 0 18px; color: var(--muted); } .lead .plot { margin: 0; height: 380px; }
 .empty { margin-top: 48px; padding: 32px 0; border-top: 2px solid var(--ink); }
 

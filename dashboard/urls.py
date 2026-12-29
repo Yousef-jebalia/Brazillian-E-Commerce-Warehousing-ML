@@ -10,5 +10,7 @@ urlpatterns = [
     path("slow-products/", views.slow_products, name="slow"),
     path("forecast/", views.forecast, name="forecast"),
     path("optimized-random-forest/", views.optimized_random_forest, name="optimized_random_forest"),
+    path("customer-segmentation/", views.customer_segmentation, name="customer_segmentation"),
+    path("lost-revenue/", views.lost_revenue_page, name="lost_revenue"),
     path("report/", views.report, name="report"),
 ]

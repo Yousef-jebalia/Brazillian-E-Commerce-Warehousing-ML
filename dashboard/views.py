@@ -3,7 +3,7 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
-from . import forecasting, regression, services
+from . import forecasting, lost_revenue, regression, segmentation, services
 from .services import TARGETS
 from .templatetags.figures import num, pct, signed
 
@@ -233,6 +233,117 @@ def optimized_random_forest(request):
         "nav": "optimized_random_forest", "results": results, "figures": figures,
         "state_options": state_options, "categories": category_options, "selected": selected,
         "scenario": scenario, "scenario_error": scenario_error,
+    })
+
+
+SEGMENT_FIELDS = {
+    "recency_days": ("Days since last order", 1, 700),
+    "total_spent": ("Total spent (R$)", 0.01, 20000),
+    "freight_cost": ("Freight cost (R$)", 0, 40000),
+    "installments": ("Average number of payments", 1, 30),
+    "boleto_orders": ("Orders paid by boleto", 0, 1000000),
+    "total_orders": ("Total orders", 1, 1000000),
+    "review_score": ("Average review (1–5)", 1, 5),
+    "delivery_delay": ("Delivery versus the estimate (days)", -40, 40),
+}
+SEGMENT_COUNT_FIELDS = {"boleto_orders", "total_orders"}
+SEGMENT_DEFAULTS = {
+    "recency_days": "221",
+    "total_spent": "108.78",
+    "freight_cost": "24.43",
+    "installments": "3",
+    "boleto_orders": "0",
+    "total_orders": "1",
+    "review_score": "5",
+    "delivery_delay": "-11.57",
+}
+
+
+def _segment_customer(raw):
+    values = {}
+    errors = []
+    for key, (label, low, high) in SEGMENT_FIELDS.items():
+        try:
+            number = float(str(raw.get(key, "")).replace(",", "."))
+        except ValueError:
+            errors.append(f"{label} needs a number.")
+            continue
+        if not low <= number <= high:
+            errors.append(f"{label} must be between {low} and {high}.")
+            continue
+        if key in SEGMENT_COUNT_FIELDS and not number.is_integer():
+            errors.append(f"{label} must be a whole number.")
+            continue
+        values[key] = number
+    if "boleto_orders" in values and "total_orders" in values:
+        if values["boleto_orders"] > values["total_orders"]:
+            errors.append("Orders paid by boleto cannot exceed total orders.")
+    if "freight_cost" in values and "total_spent" in values:
+        if values["freight_cost"] > values["total_spent"] * 2:
+            errors.append("Freight cost cannot exceed 200% of total spent.")
+    if errors:
+        return None, " ".join(errors)
+    return segmentation.classify(**values), None
+
+
+def customer_segmentation(request):
+    source = request.POST if request.method == "POST" else SEGMENT_DEFAULTS
+    selected = {key: source.get(key, SEGMENT_DEFAULTS[key]) for key in SEGMENT_FIELDS}
+    customer, customer_error = _segment_customer(selected)
+    summary = segmentation.profile()
+    figures = [
+        figure("Cluster 0", num(summary["counts"][0]), summary["names"][0]),
+        figure("Cluster 1", num(summary["counts"][1]), summary["names"][1]),
+        figure("Silhouette", f"{summary['silhouette']:.3f}", "15,000-customer sample"),
+        figure("Noise reassigned", num(summary["noise"]), "Nearest core customer"),
+    ]
+    plot = {"points": summary["points"], "customer": customer["coord"] + [customer["label"]] if customer else None}
+    return render(request, "dashboard/customer_segmentation.html", {
+        "nav": "customer_segmentation", "figures": figures, "selected": selected,
+        "customer": customer, "customer_error": customer_error, "plot": plot,
+    })
+
+
+def lost_revenue_page(request):
+    snapshot = lost_revenue.snapshot()
+    latest = snapshot["latest"]
+    figures = [
+        figure(
+            "Potential Revenue",
+            f"R$ {latest['potential_revenue'] / 1_000_000:.2f}M",
+            f"{latest['label']} · target R$ {num(latest['target_potential_revenue'])}",
+        ),
+        figure(
+            "Lost Revenue",
+            f"R$ {num(latest['lost_revenue'])}",
+            f"{latest['label']} · target R$ {num(latest['target_lost_revenue'])}",
+            latest["lost_revenue"] <= latest["target_lost_revenue"],
+        ),
+        figure(
+            "Lost Revenue %",
+            f"{latest['lost_rate']:.2f}%",
+            f"{latest['label']} · target {latest['target_lost_rate']:.2f}%",
+            latest["lost_rate"] <= latest["target_lost_rate"],
+        ),
+        figure(
+            "Gap vs Target",
+            f"{latest['gap_pp']:+.2f} pp",
+            f"{latest['label']} · lower is better",
+            latest["gap_pp"] <= 0,
+        ),
+    ]
+    return render(request, "dashboard/lost_revenue.html", {
+        "nav": "lost_revenue",
+        "snapshot": snapshot,
+        "latest": latest,
+        "figures": figures,
+        "chart_data": {
+            "causes": {
+                "labels": [row["name"] for row in snapshot["causes"]],
+                "values": [row["lost_revenue"] for row in snapshot["causes"]],
+            },
+            "monthly": snapshot["cause_series"],
+        },
     })
 
 

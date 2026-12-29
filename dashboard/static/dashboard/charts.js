@@ -125,6 +125,40 @@
     const multi = read("lines-data");
     if (multi) draw("lines", { type: "line", options: lineOptions("Units"), data: { labels: multi.labels, datasets: multi.series.map((s, i) => line(s.name, s.values, SERIES[i])) } });
 
+    const lostRevenue = read("lost-revenue-data");
+    if (lostRevenue) {
+      const money = (value) => `R$ ${Math.round(value).toLocaleString("en-US")}`;
+      draw("lost-revenue-causes", {
+        type: "bar",
+        data: {
+          labels: lostRevenue.causes.labels,
+          datasets: [{ data: lostRevenue.causes.values, backgroundColor: TEAL, borderRadius: 3, maxBarThickness: 26 }],
+        },
+        options: {
+          indexAxis: "y",
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: (context) => ` ${money(context.parsed.x)}` } },
+          },
+          scales: {
+            x: { beginAtZero: true, grid, border, ticks: { callback: money } },
+            y: { grid: { display: false }, border, ticks: { color: INK, autoSkip: false } },
+          },
+        },
+      });
+      draw("lost-revenue-monthly", {
+        type: "line",
+        data: {
+          labels: lostRevenue.monthly.labels,
+          datasets: lostRevenue.monthly.series.map((series, index) => line(series.name, series.values, SERIES[index], {
+            fill: index === 0 ? "origin" : "-1",
+            backgroundColor: `${SERIES[index]}33`,
+          })),
+        },
+        options: lineOptions("Lost revenue (R$)"),
+      });
+    }
+
     const dots = read("scatter-data");
     if (dots) draw("scatter", {
       type: "bubble",
