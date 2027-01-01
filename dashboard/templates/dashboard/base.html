@@ -14,9 +14,17 @@
   <a class="wordmark" href="{% url 'home' %}">Olist <span>stock planning</span></a>
   <nav aria-label="Main">
     <a href="{% url 'demand' %}"{% if nav == 'demand' %} aria-current="page"{% endif %}>Demand</a>
+    <a href="{% url 'delivery' %}"{% if nav == 'delivery' %} aria-current="page"{% endif %}>Delivery delay</a>
     <a href="{% url 'categories' %}"{% if nav == 'categories' %} aria-current="page"{% endif %}>Categories and states</a>
+    <a href="{% url 'sales_by_category' %}"{% if nav == 'sales_by_category' %} aria-current="page"{% endif %}>Sales by category</a>
     <a href="{% url 'slow' %}"{% if nav == 'slow' %} aria-current="page"{% endif %}>Slow products</a>
+    <a href="{% url 'retention' %}"{% if nav == 'retention' %} aria-current="page"{% endif %}>Retention</a>
     <a href="{% url 'forecast' %}"{% if nav == 'forecast' %} aria-current="page"{% endif %}>Order forecast</a>
+    <a href="{% url 'optimized_random_forest' %}"{% if nav == 'optimized_random_forest' %} aria-current="page"{% endif %}>Optimized random forest</a>
+    <a href="{% url 'delivery_delay_model' %}"{% if nav == 'delivery_delay_model' %} aria-current="page"{% endif %}>Predict delivery delay</a>
+    <a href="{% url 'customer_segmentation' %}"{% if nav == 'customer_segmentation' %} aria-current="page"{% endif %}>Segmentation</a>
+    <a href="{% url 'unusual_orders' %}"{% if nav == 'unusual_orders' %} aria-current="page"{% endif %}>Unusual orders</a>
+    <a href="{% url 'lost_revenue' %}"{% if nav == 'lost_revenue' %} aria-current="page"{% endif %}>Lost revenue</a>
     <a href="{% url 'report' %}"{% if nav == 'report' %} aria-current="page"{% endif %}>Power BI</a>
   </nav>
 </header>

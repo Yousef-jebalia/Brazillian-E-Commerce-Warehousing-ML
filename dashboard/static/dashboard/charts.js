@@ -35,13 +35,26 @@
       y: { beginAtZero: true, grid, border, title: { display: true, text: title }, ticks: { callback: fmt, maxTicksLimit: 6 } },
     },
   });
+  // On a phone the labels get half of the chart: smaller text, and a long name is shortened before its "(count)".
+  const narrow = (chart) => chart.width < 480;
+  function barLabel(value) {
+    const text = this.getLabelForValue(value), { chart } = this, { ctx } = chart;
+    if (!narrow(chart)) return text;
+    const [, name, count] = text.match(/^(.*?)( \([\d,]+\))?$/), room = (chart.width - 52) / 2 - 12;
+    ctx.save(); ctx.font = "11px Archivo, sans-serif";
+    let size = name.length, label = text;
+    while (size > 1 && ctx.measureText(label).width > room) label = name.slice(0, --size).trim() + "\u2026" + (count || "");
+    ctx.restore();
+    return label;
+  }
+
   const bars = (id, d, unit, color) => draw(id, {
     type: "bar",
     data: { labels: d.labels, datasets: [{ data: d.values, backgroundColor: color || TEAL, borderRadius: 3, maxBarThickness: 18 }] },
     options: {
       indexAxis: "y", layout: { padding: { right: 52 } },
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${unit(c.parsed.x)}` } } },
-      scales: { x: { display: false, beginAtZero: true }, y: { grid: { display: false }, border, ticks: { color: INK, autoSkip: false } } },
+      scales: { x: { display: false, beginAtZero: true }, y: { grid: { display: false }, border, ticks: { color: INK, autoSkip: false, callback: barLabel, font: (c) => (narrow(c.chart) ? { size: 11 } : {}) } } },
     },
     plugins: [{
       id: "ends",
@@ -68,9 +81,209 @@
       $("line-table").append(head, body);
       bars("change", page.change, (v) => (v > 0 ? "+" : v < 0 ? "\u2212" : "") + fmt(Math.abs(v)), page.change.values.map((v) => (v < 0 ? "#c2452d" : TEAL)));
     }
-    if (read("bars-data")) bars("bars", read("bars-data"), (v) => v.toFixed(1) + "%");
+    const delivery = read("delivery-data");
+    if (delivery) {
+      draw("delivery-line", {
+        type: "bar",
+        data: { labels: delivery.line.labels, datasets: [
+          { type: "bar", label: "Avg Delivery Days", data: delivery.line.actual, backgroundColor: TEAL, borderRadius: 3, yAxisID: "y" },
+          { type: "line", label: "Late Rate %", data: delivery.line.late_share, borderColor: AMBER, backgroundColor: AMBER, borderWidth: 2.5, tension: 0, yAxisID: "y1" },
+          line("Order Count", delivery.line.orders, GREY, { borderDash: [5, 4], yAxisID: "y2" }),
+        ] },
+        options: {
+          interaction: { mode: "index", intersect: false },
+          plugins: { tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${c.dataset.label === "Late Rate %" ? (c.parsed.y * 100).toFixed(2) + "%" : c.dataset.label === "Order Count" ? fmt(c.parsed.y) : c.parsed.y.toFixed(1) + " days"}` } } },
+          scales: {
+            x: { grid: { display: false }, border: { color: "#a9b8b3" }, ticks: { maxRotation: 0, autoSkipPadding: 18 } },
+            y: { beginAtZero: true, grid, border, title: { display: true, text: "Average delivery days" } },
+            y1: { beginAtZero: true, max: 0.2, position: "right", grid: { drawOnChartArea: false }, border, title: { display: true, text: "Late rate" }, ticks: { callback: (v) => `${(v * 100).toFixed(0)}%` } },
+            y2: { display: false, beginAtZero: true, position: "right", grid: { drawOnChartArea: false }, border },
+          },
+        },
+      });
+      draw("delivery-states", {
+        type: "bar",
+        data: { labels: delivery.states.labels, datasets: [
+          { label: "Avg Estimated Days", data: delivery.states.estimate, backgroundColor: AMBER, borderRadius: 3, maxBarThickness: 18 },
+          { label: "Avg Delivery Days", data: delivery.states.actual, backgroundColor: TEAL, borderRadius: 3, maxBarThickness: 18 },
+        ] },
+        options: {
+          indexAxis: "y",
+          interaction: { mode: "index", intersect: false },
+          plugins: { tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${c.parsed.x.toFixed(1)} days` } } },
+          scales: {
+            x: { beginAtZero: true, grid, border, title: { display: true, text: "Days" } },
+            y: { grid: { display: false }, border, ticks: { color: INK, autoSkip: false } },
+          },
+        },
+      });
+      draw("delivery-distance", {
+        type: "bar",
+        data: { labels: delivery.distance.labels, datasets: [
+          { type: "bar", label: "Avg Delivery Days", data: delivery.distance.days, backgroundColor: TEAL, borderRadius: 3, yAxisID: "y" },
+          { type: "line", label: "Late Rate %", data: delivery.distance.late_share, borderColor: AMBER, backgroundColor: AMBER, borderWidth: 2.5, tension: 0, yAxisID: "y1" },
+        ] },
+        options: {
+          interaction: { mode: "index", intersect: false },
+          plugins: { tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${c.dataset.label === "Late Rate %" ? (c.parsed.y * 100).toFixed(2) + "%" : c.parsed.y.toFixed(1) + " days"}` } } },
+          scales: {
+            x: { grid: { display: false }, border: { color: "#a9b8b3" } },
+            y: { beginAtZero: true, grid, border, title: { display: true, text: "Average delivery days" } },
+            y1: { beginAtZero: true, max: 0.2, position: "right", grid: { drawOnChartArea: false }, border, title: { display: true, text: "Late rate" }, ticks: { callback: (v) => `${(v * 100).toFixed(0)}%` } },
+          },
+        },
+      });
+    }
+    const ranking = read("bars-data");
+    if (ranking) bars("bars", ranking, (v) => v.toFixed(1) + "%",
+      ranking.selected == null ? TEAL : ranking.values.map((_, i) => (i === ranking.selected ? AMBER : TEAL)));
     const multi = read("lines-data");
     if (multi) draw("lines", { type: "line", options: lineOptions("Units"), data: { labels: multi.labels, datasets: multi.series.map((s, i) => line(s.name, s.values, SERIES[i])) } });
+
+    const deliveryDelayDistributions = read("delivery-delay-distributions");
+    if (deliveryDelayDistributions) deliveryDelayDistributions.forEach((feature) => {
+      const format = (value) => feature.unit === "R$"
+        ? `R$ ${value.toFixed(1)}`
+        : `${value.toFixed(1)} ${feature.unit}`;
+      draw(feature.id, {
+        type: "line",
+        data: { labels: feature.percentiles, datasets: [
+          line("On time", feature.on_time, TEAL, { pointRadius: 3, tension: 0.15 }),
+          line("Late", feature.late, AMBER, { pointRadius: 3, tension: 0.15 }),
+        ] },
+        options: {
+          interaction: { mode: "index", intersect: false },
+          plugins: { tooltip: { callbacks: { label: (context) => ` ${context.dataset.label}: ${format(context.parsed.y)}` } } },
+          scales: {
+            x: { grid: { display: false }, border: { color: "#a9b8b3" }, title: { display: true, text: "Percentile" } },
+            y: { beginAtZero: true, grid, border, title: { display: true, text: feature.title }, ticks: { callback: (value) => format(Number(value)) } },
+          },
+        },
+      });
+    });
+
+    const categorySales = read("sales-category-data");
+    if (categorySales) {
+      const money = (value) => `R$ ${Math.round(value).toLocaleString("en-US")}`;
+      const categoryOptions = {
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          tooltip: { callbacks: { label: (context) => context.dataset.label === "Cumulative revenue"
+            ? ` ${context.dataset.label}: ${context.parsed.y.toFixed(1)}%`
+            : ` ${context.dataset.label}: ${money(context.parsed.y)}` } },
+        },
+        scales: {
+          x: { grid: { display: false }, border: { color: "#a9b8b3" }, ticks: { minRotation: 90, maxRotation: 90, autoSkip: false, font: { size: 10 } } },
+          y: { beginAtZero: true, grid, border, title: { display: true, text: "Revenue (R$)" }, ticks: { callback: money } },
+          y1: { beginAtZero: true, max: 100, position: "right", grid: { drawOnChartArea: false }, border,
+            title: { display: true, text: "Cumulative revenue" }, ticks: { callback: (value) => `${value}%` } },
+        },
+      };
+      draw("sales-category-revenue", {
+        type: "bar",
+        data: { labels: categorySales.category_chart.labels, datasets: [
+          { type: "bar", label: "Revenue", data: categorySales.category_chart.revenue, backgroundColor: TEAL, borderRadius: 3, maxBarThickness: 24, yAxisID: "y" },
+          { type: "line", label: "Cumulative revenue", data: categorySales.category_chart.cumulative, borderColor: AMBER, backgroundColor: AMBER, borderWidth: 2.5, pointRadius: 2, tension: 0, yAxisID: "y1" },
+        ] },
+        options: categoryOptions,
+      });
+      draw("sales-category-scatter", {
+        type: "scatter",
+        data: { datasets: [{
+          label: "Categories",
+          data: categorySales.scatter,
+          backgroundColor: "#008573b3",
+          borderColor: TEAL,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+        }] },
+        options: {
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: ({ raw }) => [raw.label, `${fmt(raw.x)} items sold`, `${money(raw.y)} revenue`, `${fmt(raw.orders)} orders`] } },
+          },
+          scales: {
+            x: { beginAtZero: true, grid, border, title: { display: true, text: "Items sold" }, ticks: { callback: fmt } },
+            y: { beginAtZero: true, grid, border, title: { display: true, text: "Revenue (R$)" }, ticks: { callback: money } },
+          },
+        },
+      });
+      const monthly = lineOptions("Revenue (R$)");
+      monthly.plugins.tooltip.callbacks.label = (context) => ` Revenue: ${money(context.parsed.y)}`;
+      monthly.scales.y.ticks.callback = money;
+      draw("sales-category-monthly", {
+        type: "line",
+        options: monthly,
+        data: { labels: categorySales.monthly.labels, datasets: [line("Revenue", categorySales.monthly.revenue, TEAL)] },
+      });
+    }
+
+    const lostRevenue = read("lost-revenue-data");
+    if (lostRevenue) {
+      const money = (value) => `R$ ${Math.round(value).toLocaleString("en-US")}`;
+      draw("lost-revenue-causes", {
+        type: "bar",
+        data: {
+          labels: lostRevenue.causes.labels,
+          datasets: [{ data: lostRevenue.causes.values, backgroundColor: TEAL, borderRadius: 3, maxBarThickness: 26 }],
+        },
+        options: {
+          indexAxis: "y",
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: (context) => ` ${money(context.parsed.x)}` } },
+          },
+          scales: {
+            x: { beginAtZero: true, grid, border, ticks: { callback: money } },
+            y: { grid: { display: false }, border, ticks: { color: INK, autoSkip: false } },
+          },
+        },
+      });
+      draw("lost-revenue-monthly", {
+        type: "line",
+        data: {
+          labels: lostRevenue.monthly.labels,
+          datasets: lostRevenue.monthly.series.map((series, index) => line(series.name, series.values, SERIES[index], {
+            fill: index === 0 ? "origin" : "-1",
+            backgroundColor: `${SERIES[index]}33`,
+          })),
+        },
+        options: lineOptions("Lost revenue (R$)"),
+      });
+    }
+
+    const retention = read("retention-data");
+    if (retention) {
+      const rate = lineOptions("Repeat rate"), percent = (v) => `${v.toFixed(2)}%`;
+      rate.plugins.tooltip.callbacks.label = (c) => ` ${c.dataset.label}: ${percent(c.parsed.y)}`;
+      rate.scales.y.ticks.callback = (v) => `${v}%`;
+      draw("retention-rate", { type: "line", options: rate, data: { labels: retention.labels, datasets: [
+        line("Repeat rate to date", retention.rate, TEAL),
+        line("Target", retention.labels.map(() => retention.target), AMBER, { borderDash: [6, 4] })] } });
+      draw("retention-sales", { type: "line", options: lineOptions("Sales (R$)"), data: { labels: retention.labels, datasets: [
+        line("New customers", retention.new, TEAL), line("Returning customers", retention.returning, AMBER)] } });
+    }
+
+    const rules = read("rules-data");
+    if (rules) {
+      const share = (value) => `${value.toFixed(1)}%`;
+      draw("rules", {
+        type: "bar",
+        data: { labels: rules.labels, datasets: [
+          { label: "Unusual orders", data: rules.top, backgroundColor: AMBER, borderRadius: 3, maxBarThickness: 18 },
+          { label: "Other orders", data: rules.other, backgroundColor: TEAL, borderRadius: 3, maxBarThickness: 18 },
+        ] },
+        options: {
+          indexAxis: "y",
+          interaction: { mode: "index", axis: "y", intersect: false },
+          plugins: { legend: { labels: { boxHeight: 12, boxWidth: 12 } }, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${share(c.parsed.x)}` } } },
+          scales: {
+            x: { beginAtZero: true, grid, border, title: { display: true, text: "Share of orders that break the rule" }, ticks: { callback: (v) => `${v}%` } },
+            y: { grid: { display: false }, border, ticks: { color: INK, autoSkip: false } },
+          },
+        },
+      });
+    }
 
     const dots = read("scatter-data");
     if (dots) draw("scatter", {
@@ -106,8 +319,77 @@
       draw("test", { type: "line", options: lineOptions("Orders per week"), data: { labels: t.labels, datasets: [
         line("Actual", t.actual, TEAL), line(t.name, t.model, AMBER), line("Last week repeated", t.baseline, GREY, { borderWidth: 1.5, borderDash: [3, 3] })] } });
     }
+    const rf = read("optimized-random-forest-data");
+    const rfScenario = read("rf-scenario-data");
+    if (rf) {
+      const scatter = (id, points, maximum, scenario) => draw(id, {
+        type: "scatter",
+        data: { datasets: [
+          {
+            label: "Predictions",
+            data: points,
+            backgroundColor: "rgba(0,133,115,0.35)",
+            borderColor: TEAL,
+            pointRadius: 2,
+            pointHoverRadius: 4,
+          },
+          {
+            label: "Perfect prediction",
+            data: [{ x: 0, y: 0 }, { x: maximum, y: maximum }],
+            showLine: true,
+            borderColor: AMBER,
+            borderDash: [6, 4],
+            borderWidth: 2,
+            pointRadius: 0,
+          },
+        ] },
+        plugins: scenario ? [{
+          id: `scenario-marker-${id}`,
+          afterDatasetsDraw(chart) {
+            const { ctx, chartArea, scales } = chart;
+            const y = scales.y.getPixelForValue(scenario.delivery_days);
+            if (y < chartArea.top || y > chartArea.bottom) return;
+
+            ctx.save();
+            ctx.strokeStyle = AMBER;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(chartArea.left, y);
+            ctx.lineTo(chartArea.right, y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = AMBER;
+            ctx.beginPath();
+            ctx.arc(chartArea.left + 6, y, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          },
+        }] : [],
+        options: {
+          interaction: { mode: "nearest", intersect: true },
+          plugins: {
+            tooltip: { callbacks: { label: (c) => c.datasetIndex === 0
+              ? ` Actual: ${c.parsed.x.toFixed(1)} days · Predicted: ${c.parsed.y.toFixed(1)} days`
+              : " Perfect prediction" } },
+          },
+          scales: {
+            x: { type: "linear", min: 0, max: maximum, grid, border, title: { display: true, text: "Actual delivery duration (days)" } },
+            y: { min: 0, max: maximum, grid, border, title: { display: true, text: "Predicted delivery duration (days)" } },
+          },
+        },
+      });
+      scatter("rf-all", rf.points, rf.max_days, rfScenario);
+      scatter("rf-zoom", rf.points.filter((point) => point.x <= 60), 60,
+        rfScenario && rfScenario.zoom_visible ? rfScenario : null);
+    }
   };
-  if (window.Chart) (document.fonts ? document.fonts.ready : Promise.resolve()).then(start);
+  if (window.Chart) {
+    start();
+    if (document.fonts) document.fonts.ready.then(() => {
+      Object.values(Chart.instances).forEach((chart) => chart.update("none"));
+    });
+  }
 
   const more = $("more");
   if (more) more.addEventListener("click", () => { document.querySelectorAll(".heat .extra").forEach((r) => (r.hidden = false)); more.remove(); });

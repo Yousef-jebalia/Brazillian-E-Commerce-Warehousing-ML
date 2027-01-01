@@ -26,9 +26,17 @@ Open http://127.0.0.1:8000.
 |---|---|
 | `/` | 3D map of units per state and month, main findings |
 | `/demand/` | Units against forecast, accuracy, bias, growth |
+| `/delivery/` | Delivery time and late share by month, state and distance |
 | `/categories/` | Share by category and state, monthly heatmap |
+| `/sales-by-category/` | Revenue, orders, and items sold by category, with monthly revenue |
 | `/slow-products/` | Slow share by category |
+| `/customer-retention/` | Repeat rate against the 5% target, sales from returning customers, by category and state |
 | `/forecast/` | Linear and ridge regression, one to four weeks ahead |
+| `/optimized-random-forest/` | Delivery-time test charts and a state-based prediction scenario |
+| `/delivery-delay-model/` | KNN late/on-time prediction from four user-entered order features, trained on the supplied classification data |
+| `/customer-segmentation/` | DBSCAN customer groups, form to place one customer |
+| `/unusual-orders/` | Isolation Forest ranking of unusual orders, rule check, form to score one order |
+| `/lost-revenue/` | Static Lost Revenue snapshot exported from Power BI |
 | `/report/` | Team report from the Power BI service (login required) |
 
 ## Models
@@ -43,6 +51,21 @@ Both models forecast weekly delivered orders. We tested them on the last 12 of 8
 
 Ridge beats the reference by 1.6%. The objective asks for 15%, so it is still open.
 
+### Unusual orders
+
+An Isolation Forest (300 trees, 1,024 orders per tree) ranks 98,646 orders on 12 features.
+The top 1% (986 orders) count as unusual. The rule flags only check the ranking; the model never sees them.
+The site loads the trained model from `data/unusual_orders_model.joblib`. After changing the order data, save it again:
+
+```
+.venv\Scripts\python manage.py train_unusual_orders
+```
+
+| Orders | Break at least one rule |
+|---|---|
+| Unusual (top 1%) | 41.5% |
+| Others | 5.4% |
+
 ## Power BI page
 
 The report needs a Power BI login and access to the report. If it asks you to sign in again,
@@ -53,6 +76,8 @@ Set `POWERBI_EMBED_URL` to embed another report.
 
 - `dashboard/services.py`: KPI calculations
 - `dashboard/forecasting.py`: model training and forecast
+- `dashboard/anomalies.py`: unusual orders model and scoring
+- `dashboard/retention.py`: customer retention KPIs
 - `dashboard/tests.py`: checks against Power BI and the notebook (`manage.py test`)
 - `data/`: snapshot of the warehouse
 
@@ -62,6 +87,8 @@ To update the snapshot on the PC that hosts SQL Server:
 .venv\Scripts\python -m pip install -r requirements-refresh.txt
 .venv\Scripts\python manage.py refresh_data
 ```
+
+If your server or database has another name, set `DW_SERVER` and `DW_DATABASE` first.
 
 ## Deploy
 

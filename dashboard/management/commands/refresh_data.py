@@ -16,6 +16,17 @@ QUERIES = {
         "SUM(CASE WHEN unites_6m = 1 THEN 1 ELSE 0 END), SUM(unites_6m) "
         "FROM dbo.vw_Produit_Rotation GROUP BY categorie ORDER BY 1 OPTION (MAXDOP 1)",
     ),
+    # Customers and orders get running numbers, so the file holds no real identifiers.
+    "retention.csv": (
+        ["customer", "order", "month", "state", "category", "sales"],
+        "SELECT DENSE_RANK() OVER (ORDER BY f.fkclient_key), DENSE_RANK() OVER (ORDER BY f.order_id), "
+        "CONVERT(char(7), d.[Date], 126), c.customer_state, COALESCE(p.categorie_en, 'Unknown'), "
+        "CAST(SUM(f.montant_total) AS decimal(12,2)) FROM dbo.Fact_Order_items f "
+        "JOIN dbo.Dim_Date d ON d.Date_PK = f.fkdate_achat_key JOIN dbo.Dim_Client c ON c.clien_pk = f.fkclient_key "
+        "JOIN dbo.Dim_Produit p ON p.produit_pk = f.fkproduit_key "
+        "GROUP BY f.fkclient_key, f.order_id, CONVERT(char(7), d.[Date], 126), c.customer_state, "
+        "COALESCE(p.categorie_en, 'Unknown') ORDER BY 1, 2, 5 OPTION (MAXDOP 1)",
+    ),
     # Weeks start on Monday. The last two weeks of August 2018 are incomplete, as in the notebook.
     "weekly_orders.csv": (
         ["week_start", "n_orders"],

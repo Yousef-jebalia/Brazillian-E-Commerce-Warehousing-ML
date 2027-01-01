@@ -1,0 +1,68 @@
+{% extends "dashboard/base.html" %}{% load static figures %}
+{% block title %}Predict delivery delay{% endblock %}
+{% block main %}
+<div class="page">
+  <h1>Predict delivery delay</h1>
+  <p class="intro">Estimate whether an order may arrive after its promised date with a K-nearest-neighbors model trained on the supplied classification data.</p>
+  {% include "dashboard/_figures.html" %}
+  <section class="panel">
+    <h2>Predict late or on time</h2>
+    <p class="note">Enter the promised delivery time, estimated distance, shipping cost, and seller’s historical late rate. These are practical numeric predictors highlighted in the training notebook.</p>
+    <form class="filters" method="post">
+      {% csrf_token %}
+      {% for field in profile.fields %}
+      <label>{{ field.label }}
+        <input type="number" name="{{ field.key }}" min="{{ field.min }}" max="{{ field.max }}" step="{{ field.step }}" value="{{ field.value }}" required>
+      </label>
+      {% endfor %}
+      <button type="submit" class="run">Predict delay</button>
+    </form>
+    <p class="note">After prediction, the late and on-time percentages show the share of the 75 nearest training orders in each class. They are not calibrated real-world probabilities.</p>
+    {% if prediction_error %}<p class="note" role="alert">{{ prediction_error }}</p>{% endif %}
+    {% if prediction %}
+    <div class="panel">
+      <h2>Prediction: {% if prediction.is_late %}Late{% else %}On time{% endif %}</h2>
+      <dl class="figures">
+        <div><dt>Late neighbor share</dt><dd class="value">{{ prediction.late_percent }}%</dd></div>
+        <div><dt>On-time neighbor share</dt><dd class="value">{{ prediction.on_time_percent }}%</dd></div>
+      </dl>
+      <p class="note">The class is selected using a validation-tuned threshold of {{ profile.metrics.threshold_percent|floatformat:1 }}% late neighbor share. The percentages are the raw vote shares among the {{ profile.metrics.neighbors }} nearest training orders, not calibrated real-world probabilities.</p>
+    </div>
+    {% endif %}
+  </section>
+  <section class="panel">
+    <h2>Training-data feature distributions</h2>
+    <p class="note">These charts compare the 5th, 25th, median, 75th, and 95th percentiles for on-time and late training orders. They summarize the observed feature ranges; they do not show the model’s decision boundary.</p>
+    <div class="split">
+      {% for chart in profile.distributions %}
+      <div>
+        <h3>{{ chart.title }}</h3>
+        <div class="plot mid"><canvas id="{{ chart.id }}" role="img" aria-label="{{ chart.title }} percentile values for on-time and late training orders"></canvas></div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Model and evaluation</h2>
+    <p>The KNN uses {{ profile.metrics.neighbors }} neighbors. The dataset is split into training, validation, and test sets using the notebook’s stratified 60/20/20 split. Missing inputs are median-imputed and features are MinMax-scaled. The decision threshold is selected on validation data to maximize late-class F1; the metrics below are measured on the held-out test data.</p>
+    <p class="note">The notebook’s reported KNN used 35 features. This page retrains KNN using only these four user-provided features, so its test results below are specific to this reduced-input version and are not the notebook’s original full-feature scores.</p>
+    <div class="scroll">
+      <table class="list">
+        <thead><tr><th scope="col">Test outcome</th><th scope="col">Orders</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Correctly predicted on time</th><td>{{ profile.metrics.confusion.true_negative|num }}</td></tr>
+          <tr><th scope="row">Incorrectly predicted late</th><td>{{ profile.metrics.confusion.false_positive|num }}</td></tr>
+          <tr><th scope="row">Missed late orders</th><td>{{ profile.metrics.confusion.false_negative|num }}</td></tr>
+          <tr><th scope="row">Correctly predicted late</th><td>{{ profile.metrics.confusion.true_positive|num }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">The late class is uncommon, and model performance is modest. Use these results as decision support, not as a guarantee of delivery timing.</p>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+{{ profile.distributions|json_script:"delivery-delay-distributions" }}
+<script src="{% static 'dashboard/vendor/chart.umd.js' %}"></script>
+<script src="{% static 'dashboard/charts.js' %}"></script>
+{% endblock %}

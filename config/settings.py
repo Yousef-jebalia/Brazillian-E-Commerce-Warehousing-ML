@@ -1,3 +1,4 @@
+import mimetypes
 import os
 from pathlib import Path
 
@@ -40,6 +41,9 @@ DATABASES = {}
 LANGUAGE_CODE = "en"
 TIME_ZONE = "Africa/Tunis"
 USE_TZ = True
+
+# Some Windows PCs register .js as text/plain, and browsers then refuse the 3D module scripts.
+mimetypes.add_type("text/javascript", ".js", True)
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"

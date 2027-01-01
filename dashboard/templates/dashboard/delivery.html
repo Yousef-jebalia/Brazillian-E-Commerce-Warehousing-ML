@@ -1,0 +1,39 @@
+{% extends "dashboard/base.html" %}{% load static figures %}
+{% block title %}Delivery delay{% endblock %}
+{% block main %}
+<div class="page">
+  <h1>Delivery delay</h1>
+  <p class="intro">An order is late when it arrives after the estimated delivery date.</p>
+  {% include "dashboard/_filters.html" %}
+  {% if page %}
+  {% include "dashboard/_figures.html" %}
+  <section class="panel">
+    <h2>Avg Delivery Days, Late Rate % and Order Count by Month and Year</h2>
+    <div class="plot tall"><canvas id="delivery-line" role="img" aria-label="Average delivery days, late rate, and order count by month"></canvas></div>
+  </section>
+  <div class="split">
+    <section class="panel">
+      <h2>On-Time delivery</h2>
+      <div class="bullet" role="img" aria-label="Late share {{ page.late_share|pct }}, target {{ late_target|pct }}">
+        <div class="track"><i style="width:{{ page.late_bar_width }}%"></i><u style="left:{{ page.late_target_width }}%"></u></div>
+        <p><b>{{ page.late_share|pct }}</b> Late Rate <span>Target {{ late_target|pct }}</span></p>
+      </div>
+      <p class="note">The objective cuts the late rate from about 8% to 5% within six months.</p>
+    </section>
+    <section class="panel">
+      <h2>Avg Estimated Days and Avg Delivery Days by customer_state</h2>
+      <div class="plot high"><canvas id="delivery-states" role="img" aria-label="Average estimated and actual delivery days by customer state"></canvas></div>
+    </section>
+  </div>
+  <section class="panel">
+    <h2>Avg Delivery Days and Late Rate % by distance_band</h2>
+    <div class="plot tall"><canvas id="delivery-distance" role="img" aria-label="Average delivery days and late rate by distance band"></canvas></div>
+  </section>
+  {% else %}{% include "dashboard/_empty.html" %}{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% if page %}{{ page|json_script:"delivery-data" }}{% endif %}
+<script src="{% static 'dashboard/vendor/chart.umd.js' %}"></script>
+<script src="{% static 'dashboard/charts.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "dashboard/base.html" %}{% load static figures %}
+{% block title %}Sales by category{% endblock %}
+{% block main %}
+<div class="page">
+  <h1>Sales by category</h1>
+  <p class="intro">Explore revenue, orders, and items sold by category. Choose a year, quarter, month, or category to filter the results.</p>
+  {% include "dashboard/_filters.html" %}
+  {% if page %}
+  {% include "dashboard/_figures.html" %}
+  <div class="split">
+    <section class="panel">
+      <h2>Items sold and revenue by category</h2>
+      <div class="plot high"><canvas id="sales-category-scatter" role="img" aria-label="Scatter chart of items sold and revenue by category"></canvas></div>
+    </section>
+    <section class="panel">
+      <h2>Revenue and cumulative revenue share by category</h2>
+      <div class="plot high"><canvas id="sales-category-revenue" role="img" aria-label="Revenue bars and cumulative revenue share line for the top 25 categories"></canvas></div>
+    </section>
+  </div>
+  <section class="panel">
+    <h2>Revenue by month</h2>
+    <div class="plot tall"><canvas id="sales-category-monthly" role="img" aria-label="Monthly revenue line chart"></canvas></div>
+  </section>
+  {% else %}{% include "dashboard/_empty.html" %}{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% if page %}{{ page|json_script:"sales-category-data" }}{% endif %}
+<script src="{% static 'dashboard/vendor/chart.umd.js' %}"></script>
+<script src="{% static 'dashboard/charts.js' %}"></script>
+{% endblock %}
