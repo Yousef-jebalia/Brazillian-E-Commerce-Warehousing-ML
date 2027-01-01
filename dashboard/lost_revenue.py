@@ -130,7 +130,33 @@ def snapshot():
             "labels": [services.month_label(_month(month_id)) for month_id in monthly_cause_ids],
             "series": cause_series,
         },
+        "monthly_cause_ids": monthly_cause_ids,
         "monthly_cause_only": sorted({row["name"] for row in causes} - monthly_cause_names),
         "categories": category_rows,
         "states": states,
+    }
+
+
+def for_period(data, filters):
+    def selected(month_id):
+        year, month = divmod(month_id, 100)
+        return (
+            (not filters["year"] or year == int(filters["year"]))
+            and (not filters["month"] or month == int(filters["month"]))
+            and (not filters["quarter"] or (month - 1) // 3 + 1 == int(filters["quarter"]))
+        )
+
+    monthly = [row for row in data["monthly"] if selected(row["id"])]
+    cause_indices = [i for i, month_id in enumerate(data["monthly_cause_ids"]) if selected(month_id)]
+    return {
+        **data,
+        "latest": monthly[-1] if monthly else None,
+        "monthly": monthly,
+        "cause_series": {
+            "labels": [data["cause_series"]["labels"][i] for i in cause_indices],
+            "series": [
+                {**series, "values": [series["values"][i] for i in cause_indices]}
+                for series in data["cause_series"]["series"]
+            ],
+        },
     }

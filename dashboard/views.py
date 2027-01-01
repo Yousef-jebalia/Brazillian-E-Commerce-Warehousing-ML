@@ -472,38 +472,27 @@ def unusual_orders(request):
 
 @role_required("stocks")
 def lost_revenue_page(request):
-    snapshot = lost_revenue.snapshot()
+    filters = services.clean_filters(request.GET)
+    snapshot = lost_revenue.for_period(lost_revenue.snapshot(), filters)
     latest = snapshot["latest"]
     figures = [
-        figure(
-            "Potential Revenue",
-            f"R$ {latest['potential_revenue'] / 1_000_000:.2f}M",
-            f"{latest['label']} · target R$ {num(latest['target_potential_revenue'])}",
-        ),
-        figure(
-            "Lost Revenue",
-            f"R$ {num(latest['lost_revenue'])}",
-            f"{latest['label']} · target R$ {num(latest['target_lost_revenue'])}",
-            latest["lost_revenue"] <= latest["target_lost_revenue"],
-        ),
-        figure(
-            "Lost Revenue %",
-            f"{latest['lost_rate']:.2f}%",
-            f"{latest['label']} · target {latest['target_lost_rate']:.2f}%",
-            latest["lost_rate"] <= latest["target_lost_rate"],
-        ),
-        figure(
-            "Gap vs Target",
-            f"{latest['gap_pp']:+.2f} pp",
-            f"{latest['label']} · lower is better",
-            latest["gap_pp"] <= 0,
-        ),
-    ]
+        figure("Potential Revenue", f"R$ {latest['potential_revenue'] / 1_000_000:.2f}M",
+               f"{latest['label']} · target R$ {num(latest['target_potential_revenue'])}"),
+        figure("Lost Revenue", f"R$ {num(latest['lost_revenue'])}",
+               f"{latest['label']} · target R$ {num(latest['target_lost_revenue'])}",
+               latest["lost_revenue"] <= latest["target_lost_revenue"]),
+        figure("Lost Revenue %", f"{latest['lost_rate']:.2f}%",
+               f"{latest['label']} · target {latest['target_lost_rate']:.2f}%",
+               latest["lost_rate"] <= latest["target_lost_rate"]),
+        figure("Gap vs Target", f"{latest['gap_pp']:+.2f} pp",
+               f"{latest['label']} · lower is better", latest["gap_pp"] <= 0),
+    ] if latest else []
     return render(request, "dashboard/lost_revenue.html", {
         "nav": "lost_revenue",
         "snapshot": snapshot,
         "latest": latest,
         "figures": figures,
+        **filter_context(filters, "year", "quarter", "month"),
         "chart_data": {
             "causes": {
                 "labels": [row["name"] for row in snapshot["causes"]],

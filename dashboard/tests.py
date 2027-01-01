@@ -791,12 +791,30 @@ class LostRevenuePage(AuthenticatedPageTestCase):
     def test_page_renders_snapshot_metrics_and_visuals(self):
         response = self.client.get("/lost-revenue/")
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Static snapshot of the Lost Revenue page")
-        self.assertContains(response, "The KPI cards show Jul 2018")
+        self.assertContains(response, "Year, quarter, and month filters update the monthly KPIs")
+        self.assertContains(response, "Jul 2018 · target")
         self.assertContains(response, "Lost Revenue by Cause")
         self.assertContains(response, "Monthly Lost Revenue by Cause")
         self.assertContains(response, "Lost Revenue % by State")
         self.assertContains(response, "Category Loss: Top 10")
         self.assertContains(response, "Jul 2018")
+        self.assertContains(response, 'name="year"')
+        self.assertContains(response, 'name="quarter"')
+        self.assertContains(response, 'name="month"')
         self.assertContains(response, 'id="lost-revenue-causes"')
         self.assertContains(response, 'id="lost-revenue-monthly"')
+
+    def test_date_filters_update_monthly_metrics_and_chart_only(self):
+        response = self.client.get("/lost-revenue/?year=2017&month=7")
+        self.assertContains(response, "Jul 2017 · target")
+        self.assertContains(response, "Overall state snapshot; date filters do not apply.")
+        page = response.context["snapshot"]
+        self.assertEqual([row["label"] for row in page["monthly"]], ["Jul 2017"])
+        self.assertEqual(page["cause_series"]["labels"], ["Jul 2017"])
+        self.assertEqual(len(page["states"]), 27)
+        self.assertEqual(len(page["categories"]), 10)
+
+    def test_period_without_kpi_data_shows_empty_message(self):
+        response = self.client.get("/lost-revenue/?year=2017&month=1")
+        self.assertContains(response, "No monthly KPI data is available for this period.")
+        self.assertEqual(response.context["figures"], [])

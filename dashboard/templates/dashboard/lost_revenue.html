@@ -3,12 +3,14 @@
 {% block main %}
 <div class="page">
   <h1>Lost Revenue</h1>
-  <p class="intro">Static snapshot of the Lost Revenue page from Power BI. The KPI cards show {{ latest.label }}; the monthly cause chart covers the exported months, while cause, state, and category breakdowns use their exported overall totals.</p>
+  <p class="intro">Static Lost Revenue snapshot from Power BI. Year, quarter, and month filters update the monthly KPIs and cause chart. The overall cause totals, state map, and top-10 category table remain unfiltered snapshots.</p>
+  {% include "dashboard/_filters.html" %}
+  {% if not latest %}<p class="note" role="status">No monthly KPI data is available for this period. The export contains monthly KPI values from Feb 2017 through Jul 2018.</p>{% endif %}
   {% include "dashboard/_figures.html" %}
   <div class="split">
     <section class="panel">
       <h2>Lost Revenue by Cause</h2>
-      <p class="note">Overall totals from the exported report.</p>
+      <p class="note">Overall totals from the export; date filters do not apply.</p>
       <div class="plot high"><canvas id="lost-revenue-causes" role="img" aria-label="Bar chart of lost revenue by cause"></canvas></div>
     </section>
     <section class="panel">
@@ -19,7 +21,7 @@
   </div>
   <section class="panel">
     <h2>Lost Revenue % by State</h2>
-    <p class="note">State values are the exported overall snapshot; darker shading indicates a higher lost-revenue rate.</p>
+    <p class="note">Overall state snapshot; date filters do not apply. Darker shading indicates a higher lost-revenue rate.</p>
     <svg class="flatmap" viewBox="-20 -20.4 39.5 40.4" role="img" aria-label="Brazil map shaded by lost revenue percentage">
       {% for state in snapshot.states %}
       <path d="{{ state.path }}" style="--shade:{{ state.shade }}" data-tip="{{ state.name }}: R$ {{ state.lost_revenue|floatformat:0 }} lost, {{ state.lost_rate|floatformat:2 }}%"></path>
@@ -29,6 +31,7 @@
   </section>
   <section class="panel">
     <h2>Category Loss: Top 10</h2>
+    <p class="note">Overall top-10 snapshot; date filters do not apply.</p>
     <div class="scroll">
       <table class="list">
         <thead><tr>
