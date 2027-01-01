@@ -1,9 +1,11 @@
 from django.conf import settings
+from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from . import anomalies, forecasting, lost_revenue, regression, retention, segmentation, services
+from .permissions import role_required
 from .services import TARGETS
 from .templatetags.figures import num, pct, signed
 
@@ -32,6 +34,7 @@ def filter_context(filters, *keys):
     }
 
 
+@login_required
 def home(request):
     demand = services.demand_page(services.clean_filters({}))
     slow = services.slow_page(services.clean_filters({}))
@@ -43,6 +46,7 @@ def home(request):
     })
 
 
+@role_required("production")
 def demand(request):
     filters = services.clean_filters(request.GET)
     page = services.forecast_page(filters)
@@ -66,6 +70,7 @@ def demand(request):
     })
 
 
+@role_required("distribution")
 def delivery(request):
     filters = services.clean_filters(request.GET)
     page = services.delivery_page(filters)
@@ -92,6 +97,7 @@ def bias_note(bias):
     return "Forecast too low: risk of stockouts" if bias < 0 else "Forecast too high: risk of overstock"
 
 
+@role_required("stocks")
 def categories(request):
     filters = services.clean_filters(request.GET)
     page = services.demand_page(filters)
@@ -119,6 +125,7 @@ def categories(request):
     })
 
 
+@role_required("stocks")
 def sales_by_category(request):
     filters = services.clean_filters(request.GET)
     page = retention.sales_by_category_page(filters)
@@ -133,6 +140,7 @@ def sales_by_category(request):
     })
 
 
+@role_required("production")
 def slow_products(request):
     filters = services.clean_filters(request.GET)
     page = services.slow_page(filters)
@@ -151,6 +159,7 @@ def slow_products(request):
     })
 
 
+@role_required("production")
 def customer_retention(request):
     filters = services.clean_filters(request.GET)
     page = p = retention.page(filters)
@@ -179,6 +188,7 @@ def whole_number(text, low, high, default):
     return min(max(value, low), high)
 
 
+@role_required("production")
 def forecast(request):
     key = request.GET.get("model") if request.GET.get("model") in forecasting.MODELS else "ridge"
     horizon = whole_number(request.GET.get("weeks"), 1, forecasting.MAX_HORIZON, forecasting.MAX_HORIZON)
@@ -213,6 +223,7 @@ def forecast(request):
     })
 
 
+@role_required("distribution")
 def optimized_random_forest(request):
     results = regression.optimized_forest_results()
     state_names = services.state_names()
@@ -270,6 +281,7 @@ def optimized_random_forest(request):
     })
 
 
+@role_required("distribution")
 def delivery_delay_model(request):
     profile = regression.delivery_delay_knn_profile()
     field_specs = {
@@ -362,6 +374,7 @@ def _segment_customer(raw):
     return segmentation.classify(**values), None
 
 
+@role_required("production")
 def customer_segmentation(request):
     source = request.POST if request.method == "POST" else SEGMENT_DEFAULTS
     selected = {key: source.get(key, SEGMENT_DEFAULTS[key]) for key in SEGMENT_FIELDS}
@@ -422,6 +435,7 @@ def _score_order(raw):
     return anomalies.score(category, **values), None
 
 
+@role_required("stocks")
 def unusual_orders(request):
     source = request.POST if request.method == "POST" else ORDER_DEFAULTS
     selected = {key: source.get(key, default) for key, default in ORDER_DEFAULTS.items()}
@@ -456,6 +470,7 @@ def unusual_orders(request):
     })
 
 
+@role_required("stocks")
 def lost_revenue_page(request):
     snapshot = lost_revenue.snapshot()
     latest = snapshot["latest"]
@@ -499,6 +514,7 @@ def lost_revenue_page(request):
     })
 
 
+@role_required("owner")
 def report(request):
     pages = [
         ("ReportSection", "Demand forecast"),

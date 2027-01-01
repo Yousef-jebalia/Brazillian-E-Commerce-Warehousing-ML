@@ -20,6 +20,28 @@ On Linux or macOS, replace `.venv\Scripts\python` with `.venv/bin/python`.
 
 Open http://127.0.0.1:8000.
 
+## Accounts and access
+
+The site requires an account to view dashboard pages. Set up the database and create
+the initial owner account:
+
+```
+.venv\Scripts\python manage.py migrate
+.venv\Scripts\python manage.py createsuperuser
+```
+
+Sign in at `/login/` or create an account at `/signup/`. Public sign-up supports
+the `stocks`, `production`, `distribution`, and `owner` roles. Owner accounts can
+access every dashboard page. Use `/admin/` with the superuser account to manage
+accounts. Passwords are stored using Django's password hashing.
+
+| Role | Dashboard pages |
+|---|---|
+| `stocks` | Sales by category, lost revenue, categories and states, unusual orders |
+| `production` | Demand, order forecast, retention, slow products, segmentation |
+| `distribution` | Delivery delay, optimized random forest, prediction delivery delay |
+| `owner` | All pages |
+
 ## Pages
 
 | Address | Content |
@@ -92,7 +114,7 @@ If your server or database has another name, set `DW_SERVER` and `DW_DATABASE` f
 
 ## Deploy
 
-Set these variables on the host, then run `python manage.py collectstatic --noinput`:
+Set these variables on the host, then run `python manage.py migrate` and `python manage.py collectstatic --noinput`:
 
 | Variable | Value |
 |---|---|

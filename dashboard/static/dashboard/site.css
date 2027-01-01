@@ -16,6 +16,19 @@ a { color: inherit; text-underline-offset: .2em; }
 .bar nav { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 0 12px; min-width: 0; margin: 0 -2px; }
 .bar nav a { flex: 0 0 auto; padding: 8px 2px; font-size: .92rem; text-decoration: none; color: #cfe0db; border-bottom: 2px solid transparent; white-space: nowrap; }
 .bar nav a:hover { color: #fff; } .bar nav a[aria-current] { color: #fff; border-color: #f2a93b; }
+.account { display: flex; align-items: center; gap: 14px; color: #cfe0db; font-size: .9rem; }
+.account form { margin: 0; }
+.account button, .login-link { padding: 6px 10px; border: 1px solid #cfe0db; border-radius: 3px; background: transparent; color: #fff; font: inherit; text-decoration: none; cursor: pointer; }
+.account button:hover, .login-link:hover { background: #125247; }
+.auth-page { min-height: 65vh; display: grid; place-items: center; padding: 40px var(--gutter); }
+.auth-card { width: min(100%, 440px); padding: 32px; border: 1px solid var(--line); background: #fff; }
+.auth-card .intro { margin-bottom: 24px; }
+.auth-card form { display: grid; gap: 8px; }
+.auth-card label { margin-top: 10px; font-weight: 600; }
+.auth-card input, .auth-card select { width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid #a9b8b3; border-radius: 3px; font: inherit; }
+.auth-card button { margin-top: 18px; }
+.auth-error { margin: 18px 0; color: var(--bad); }
+.auth-switch { margin-top: 20px; }
 
 body.report { --max: 1680px; }
 .page { max-width: var(--max); margin: 0 auto; padding: 40px var(--gutter) 64px; }
@@ -90,6 +103,7 @@ footer { padding: 28px var(--edge) 36px; background: var(--deep); color: #cfe0db
   .split, .lead { grid-template-columns: minmax(0, 1fr); } .figures { grid-template-columns: 1fr 1fr; } .figures > div:nth-child(odd) { padding-left: 0; border-left: 0; } .figures > div:nth-child(n+3) { border-top: 1px solid var(--line); }
 }
 @media (max-width: 560px) {
+  .account { margin-left: auto; }
   .stage { height: calc(100svh - 148px); min-height: 600px; } .stage-text { top: 28px; }
   .filters label { flex: 1 1 42%; min-width: 0; } .filters select, .filters input { max-width: none; width: 100%; } .figures .value { font-size: 1.8rem; } .figures > div { padding: 14px 12px; } .findings a { grid-template-columns: 1fr; }
   .scrub { flex-wrap: wrap; gap: 8px 14px; } .scrub output { flex: 1; width: auto; } .scrub input { order: 3; flex: 1 1 100%; } #reload { margin-left: 0; }

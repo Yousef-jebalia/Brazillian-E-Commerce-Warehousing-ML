@@ -9,7 +9,8 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 from django.core.management import call_command
-from django.test import SimpleTestCase, override_settings
+from django.contrib.auth import get_user_model
+from django.test import SimpleTestCase, TestCase, override_settings
 
 from . import anomalies, forecasting, lost_revenue, retention, segmentation, services
 
@@ -115,7 +116,20 @@ class NotebookModels(SimpleTestCase):
         self.assertGreater(forecasting.forecast("ridge", 1, 3000)[0]["orders"], 2500)
 
 
-class Pages(SimpleTestCase):
+class AuthenticatedPageTestCase(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.owner = get_user_model().objects.create_user(
+            username="owner",
+            password="test-password",
+            role="owner",
+        )
+
+    def setUp(self):
+        self.client.force_login(self.owner)
+
+
+class Pages(AuthenticatedPageTestCase):
     def test_pages_load(self):
         for url in [
             "/", "/demand/", "/delivery/", "/categories/", "/sales-by-category/", "/slow-products/", "/forecast/",
@@ -312,7 +326,78 @@ class Pages(SimpleTestCase):
         self.assertContains(self.client.get("/demand/?category=<script>&year=1900"), "Aug 2018")
 
 
-class CustomerSegmentation(SimpleTestCase):
+class AuthenticationAndRoles(TestCase):
+    def make_user(self, role):
+        return get_user_model().objects.create_user(
+            username=role,
+            password="safe-test-password",
+            role=role,
+        )
+
+    def test_login_redirects_to_the_shared_homepage_and_logout_clears_session(self):
+        self.make_user("production")
+        response = self.client.post("/login/", {"username": "production", "password": "safe-test-password"})
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
+        self.assertEqual(self.client.get("/").status_code, 200)
+        self.assertEqual(self.client.get("/demand/").status_code, 200)
+
+        self.client.post("/logout/")
+        self.assertRedirects(self.client.get("/demand/"), "/login/?next=/demand/")
+
+    def test_signup_creates_and_logs_in_a_role_scoped_user(self):
+        response = self.client.post("/signup/", {
+            "username": "new-production",
+            "role": "production",
+            "password1": "safe-test-password",
+            "password2": "safe-test-password",
+        })
+
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
+        user = get_user_model().objects.get(username="new-production")
+        self.assertEqual(user.role, "production")
+        self.assertNotEqual(user.password, "safe-test-password")
+        self.assertEqual(self.client.get("/demand/").status_code, 200)
+
+    def test_signup_can_create_owner_with_access_to_all_pages(self):
+        response = self.client.post("/signup/", {
+            "username": "new-owner",
+            "role": "owner",
+            "password1": "safe-test-password",
+            "password2": "safe-test-password",
+        })
+
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
+        user = get_user_model().objects.get(username="new-owner")
+        self.assertEqual(user.role, "owner")
+        self.assertEqual(self.client.get("/report/").status_code, 200)
+
+    def test_login_required_and_role_restrictions(self):
+        self.assertRedirects(self.client.get("/demand/"), "/login/?next=/demand/")
+        self.make_user("stocks")
+        self.client.login(username="stocks", password="safe-test-password")
+        self.assertEqual(self.client.get("/sales-by-category/").status_code, 200)
+        self.assertEqual(self.client.get("/demand/").status_code, 403)
+        self.assertEqual(self.client.get("/report/").status_code, 403)
+
+    def test_each_team_role_can_open_its_assigned_pages(self):
+        cases = [
+            ("production", "/demand/", "/delivery/"),
+            ("distribution", "/delivery/", "/sales-by-category/"),
+            ("stocks", "/categories/", "/demand/"),
+            ("owner", "/report/", None),
+        ]
+        for role, allowed_url, forbidden_url in cases:
+            with self.subTest(role=role):
+                self.client.logout()
+                self.make_user(role)
+                self.client.login(username=role, password="safe-test-password")
+                self.assertEqual(self.client.get("/").status_code, 200)
+                self.assertEqual(self.client.get(allowed_url).status_code, 200)
+                if forbidden_url:
+                    self.assertEqual(self.client.get(forbidden_url).status_code, 403)
+
+
+class CustomerSegmentation(AuthenticatedPageTestCase):
     def test_amounts_and_order_counts_become_model_shares(self):
         class CaptureScaler:
             def transform(self, values):
@@ -553,7 +638,7 @@ class UnusualOrdersSavedModel(SimpleTestCase):
             self.assertEqual(anomalies.load()["ok"], 1)
 
 
-class CustomerRetention(SimpleTestCase):
+class CustomerRetention(AuthenticatedPageTestCase):
     url = "/customer-retention/"
 
     def test_july_matches_the_power_bi_cards(self):
@@ -632,7 +717,7 @@ class CustomerRetention(SimpleTestCase):
         self.assertContains(self.client.get(self.url, {"category": "<script>", "year": "1900"}), "Aug 2018")
 
 
-class UnusualOrdersPage(SimpleTestCase):
+class UnusualOrdersPage(AuthenticatedPageTestCase):
     url = "/unusual-orders/"
 
     def post(self, **changes):
@@ -690,7 +775,7 @@ class UnusualOrdersPage(SimpleTestCase):
             self.assertNotContains(response, "<script>alert(1)")
 
 
-class LostRevenuePage(SimpleTestCase):
+class LostRevenuePage(AuthenticatedPageTestCase):
     def test_snapshot_loads_the_exported_period_and_breakdowns(self):
         snapshot = lost_revenue.snapshot()
         self.assertEqual(snapshot["latest"]["label"], "Jul 2018")
